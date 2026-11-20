@@ -25,9 +25,6 @@ class Utf8Decoder {
   // 아직 끝나지 않은 글자가 남아 있으면 true
   bool HasPending() const { return remaining_ > 0; }
 
-  // 끝나지 않은 글자를 버리고 처음 상태로 돌아감.
-  void Reset() { remaining_ = 0; }
-
  private:
   void Start(CodePoint bits, int continuation_bytes);
   CodePoint Finish() const;
