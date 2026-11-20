@@ -1,0 +1,6 @@
+# Windows에서 내려받아도 줄 끝이 LF로 유지되게 함 (Makefile이 CRLF면 빌드가 깨짐)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.pdf binary
+*.png binary
+*.exe binary

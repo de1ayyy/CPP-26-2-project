@@ -1,0 +1,50 @@
+# push할 때마다 Windows, macOS, Linux에서 빌드하고 테스트를 실행함.
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# 같은 브랜치에 새로 push하면 이전 실행은 취소함
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unix:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: Sources
+    steps:
+      - uses: actions/checkout@v4
+      - name: 빌드
+        run: make
+      - name: 테스트
+        run: make test
+      - name: 메모리 오류 검사 (AddressSanitizer)
+        if: matrix.os == 'ubuntu-latest'
+        run: make asan
+
+  windows:
+    name: windows-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+        working-directory: Sources
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: make mingw-w64-ucrt-x86_64-gcc
+      # Windows 콘솔 입출력은 2일차에 추가하므로, 지금은 테스트만 빌드하고 실행함
+      - name: 테스트
+        run: make test
