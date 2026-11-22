@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: Sources
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 빌드
         run: make
       - name: 테스트
@@ -40,11 +40,12 @@ jobs:
         shell: msys2 {0}
         working-directory: Sources
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
           install: make mingw-w64-ucrt-x86_64-gcc
-      # Windows 콘솔 입출력은 2일차에 추가하므로, 지금은 테스트만 빌드하고 실행함
+      - name: 빌드
+        run: make
       - name: 테스트
         run: make test

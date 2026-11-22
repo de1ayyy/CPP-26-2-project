@@ -14,7 +14,8 @@ CPPFLAGS += -Isrc
 BUILD := build
 ifeq ($(OS),Windows_NT)
   EXE := .exe
-  LDFLAGS += -static
+  LDFLAGS += -static -s  # 표준 라이브러리를 함께 넣고, 디버그 기호는 빼서 크기를 줄임
+  LDLIBS += -lshell32  # 한글 실행 인자를 UTF-16으로 읽는 CommandLineToArgvW
 endif
 
 APP_SRCS := $(wildcard src/*.cpp src/*/*.cpp)
@@ -32,7 +33,7 @@ ASAN_TESTS := $(BUILD)/terdoc_tests_asan$(EXE)
 all: $(if $(wildcard src/main.cpp),$(APP)) $(TESTS)
 
 $(APP): $(APP_SRCS) $(HEADERS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(APP_SRCS) -o $@ $(LDFLAGS)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(APP_SRCS) -o $@ $(LDFLAGS) $(LDLIBS)
 
 $(TESTS): $(LIB_SRCS) $(TEST_SRCS) $(HEADERS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LIB_SRCS) $(TEST_SRCS) -o $@ $(LDFLAGS)
@@ -41,7 +42,7 @@ test: $(TESTS)
 	./$(TESTS)
 
 asan: | $(BUILD)
-	$(CXX) $(CPPFLAGS) -std=c++17 -Wall -Wextra -g -O1 -fno-omit-frame-pointer \
+	$(CXX) $(CPPFLAGS) -std=c++17 -Wall -Wextra -Wpedantic -g -O1 -fno-omit-frame-pointer \
 	  -fsanitize=address,undefined $(LIB_SRCS) $(TEST_SRCS) -o $(ASAN_TESTS)
 	./$(ASAN_TESTS)
 
