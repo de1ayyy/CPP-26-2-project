@@ -129,7 +129,8 @@ void KeyDecoder::Flush(std::vector<Key>& keys) {
   if (!in_escape_) return;
   in_escape_ = false;
   // ESC만 눌렸으면 Escape, 시퀀스가 중간에 끊겼으면 해석하지 못한 키로 처리함
-  keys.push_back(Key::Of(escape_.empty() ? KeyType::kEscape : KeyType::kUnknown));
+  keys.push_back(
+      Key::Of(escape_.empty() ? KeyType::kEscape : KeyType::kUnknown));
   escape_.clear();
 }
 

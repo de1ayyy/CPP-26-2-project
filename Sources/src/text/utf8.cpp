@@ -82,9 +82,12 @@ void Utf8Decoder::Start(CodePoint bits, int continuation_bytes) {
 
 CodePoint Utf8Decoder::Finish() const {
   // 같은 글자를 필요 이상으로 긴 바이트로 쓴 경우(overlong)도 잘못된 입력으로 봄.
-  const CodePoint minimum = length_ == 2 ? 0x80 : length_ == 3 ? 0x800 : 0x10000;
+  const CodePoint minimum =
+      length_ == 2 ? 0x80 : length_ == 3 ? 0x800 : 0x10000;
   const bool surrogate = value_ >= 0xD800 && value_ <= 0xDFFF;
-  if (value_ < minimum || value_ > 0x10FFFF || surrogate) return kReplacementChar;
+  if (value_ < minimum || value_ > 0x10FFFF || surrogate) {
+    return kReplacementChar;
+  }
   return value_;
 }
 
@@ -135,7 +138,9 @@ int DisplayWidth(CodePoint code_point) {
 
 int DisplayWidth(const std::string& text) {
   int width = 0;
-  for (CodePoint code_point : DecodeUtf8(text)) width += DisplayWidth(code_point);
+  for (CodePoint code_point : DecodeUtf8(text)) {
+    width += DisplayWidth(code_point);
+  }
   return width;
 }
 

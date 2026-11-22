@@ -68,7 +68,8 @@ TEST(KeyDecoder, LoneEscapeWaitsForFlush) {
 }
 
 TEST(KeyDecoder, EscapeFollowedByLetter) {
-  EXPECT_EQ(Decode("\x1bx"), (Keys{Key::Of(KeyType::kEscape), Key::Char(U'x')}));
+  EXPECT_EQ(Decode("\x1bx"),
+            (Keys{Key::Of(KeyType::kEscape), Key::Char(U'x')}));
 }
 
 TEST(KeyDecoder, UnknownSequenceBecomesOneKey) {

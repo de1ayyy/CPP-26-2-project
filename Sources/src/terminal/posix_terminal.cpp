@@ -19,8 +19,9 @@ constexpr int kOutput = STDOUT_FILENO;
 PosixTerminal::PosixTerminal() {
   if (tcgetattr(kInput, &original_) == 0) {
     termios raw = original_;
-    raw.c_iflag &= ~(BRKINT | ICRNL | INPCK | ISTRIP | IXON);  // Ctrl+S/Q 흐름 제어 끔
-    raw.c_oflag &= ~(OPOST);                                   // 출력 변환 끔
+    // Ctrl+S/Q 흐름 제어와 입력 변환을 끔
+    raw.c_iflag &= ~(BRKINT | ICRNL | INPCK | ISTRIP | IXON);
+    raw.c_oflag &= ~(OPOST);  // 출력 변환 끔
     raw.c_cflag |= CS8;
     raw.c_lflag &= ~(ECHO | ICANON | IEXTEN | ISIG);  // 입력을 화면에 보이지 않고 즉시 읽음
     raw.c_cc[VMIN] = 0;
