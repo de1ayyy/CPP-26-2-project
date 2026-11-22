@@ -1,0 +1,309 @@
+#include "edit/editor.h"
+
+#include <algorithm>
+#include <utility>
+
+#include "file/document_file.h"
+#include "text/utf8.h"
+
+namespace terdoc {
+namespace {
+
+constexpr char kHelp[] = "Ctrl+S 저장 | Ctrl+K 한/영 | Ctrl+Q 끝내기";
+constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
+
+// 줄바꿈한 화면 줄 하나: 표시할 글자의 [begin, end) 범위
+struct Row {
+  std::size_t begin;
+  std::size_t end;
+};
+
+// 글을 화면 폭(cols)에 맞춰 화면 줄로 나눔. 한글처럼 2칸인 글자도 폭으로 계산함.
+std::vector<Row> WrapRows(const std::u32string& text, int cols) {
+  std::vector<Row> rows;
+  std::size_t begin = 0;
+  int width = 0;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (text[i] == U'\n') {
+      rows.push_back({begin, i});
+      begin = i + 1;
+      width = 0;
+      continue;
+    }
+    const int char_width = DisplayWidth(text[i]);
+    if (width + char_width > cols) {
+      rows.push_back({begin, i});
+      begin = i;
+      width = 0;
+    }
+    width += char_width;
+  }
+  rows.push_back({begin, text.size()});
+  return rows;
+}
+
+int WidthOf(const std::u32string& text, std::size_t begin, std::size_t end) {
+  int width = 0;
+  for (std::size_t i = begin; i < end; ++i) width += DisplayWidth(text[i]);
+  return width;
+}
+
+std::size_t LineStart(const std::u32string& text, std::size_t position) {
+  while (position > 0 && text[position - 1] != U'\n') --position;
+  return position;
+}
+
+std::size_t LineEnd(const std::u32string& text, std::size_t position) {
+  while (position < text.size() && text[position] != U'\n') ++position;
+  return position;
+}
+
+// UTF-8 문자열을 화면 폭 width 안에 들어가도록 자름
+std::string FitWidth(const std::string& text, int width) {
+  std::string out;
+  int used = 0;
+  for (CodePoint ch : DecodeUtf8(text)) {
+    const int char_width = DisplayWidth(ch);
+    if (used + char_width > width) break;
+    AppendUtf8(ch, out);
+    used += char_width;
+  }
+  return out;
+}
+
+std::string FileName(const std::string& path) {
+  const std::size_t slash = path.find_last_of("/\\");
+  return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+}  // namespace
+
+Editor::Editor(std::string path) : path_(std::move(path)), message_(kHelp) {}
+
+bool Editor::Open(std::string& error) {
+  std::u32string text;
+  switch (LoadDocument(path_, text)) {
+    case LoadResult::kOk:
+      buffer_ = PieceTable(std::move(text));
+      return true;
+    case LoadResult::kNotFound:
+      message_ = std::string("새 문서 | ") + kHelp;
+      return true;
+    case LoadResult::kNotDocument:
+      error = "터독터독 문서(.tdoc)가 아님: " + path_;
+      return false;
+    case LoadResult::kReadError:
+      break;
+  }
+  error = "파일을 읽을 수 없음: " + path_;
+  return false;
+}
+
+bool Editor::HandleKey(const Key& key) {
+  const bool asked_to_quit = quit_pending_;
+  quit_pending_ = false;
+  message_.clear();
+
+  switch (key.type) {
+    case KeyType::kChar: {
+      const CodePoint jamo = hangul_mode_ ? DubeolsikJamo(key.ch) : 0;
+      if (jamo != 0) {
+        std::vector<CodePoint> done;
+        composer_.Input(jamo, done);
+        Insert(std::u32string(done.begin(), done.end()));
+        modified_ = true;
+      } else {
+        CommitComposing();  // 숫자, 기호, 운영체제 입력기로 들어온 한글
+        Insert(std::u32string(1, key.ch));
+      }
+      break;
+    }
+    case KeyType::kCtrl:
+      CommitComposing();
+      if (key.ch == 'Q') {
+        if (modified_ && !asked_to_quit) {
+          quit_pending_ = true;
+          message_ = "저장하지 않은 내용이 있음. 끝내려면 Ctrl+Q를 한 번 더 누름";
+          return true;
+        }
+        return false;
+      }
+      if (key.ch == 'S') Save();
+      if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
+      break;
+    case KeyType::kEnter:
+      CommitComposing();
+      Insert(U"\n");
+      break;
+    case KeyType::kTab:
+      CommitComposing();
+      Insert(U"    ");
+      break;
+    case KeyType::kBackspace:
+      if (composer_.Backspace()) {
+        modified_ = true;  // 조합 중인 글자에서 자모 하나만 지움
+      } else if (cursor_ > 0) {
+        buffer_.Erase(cursor_ - 1, 1);
+        --cursor_;
+        modified_ = true;
+      }
+      break;
+    case KeyType::kDelete:
+      CommitComposing();
+      if (cursor_ < buffer_.Length()) {
+        buffer_.Erase(cursor_, 1);
+        modified_ = true;
+      }
+      break;
+    case KeyType::kLeft:
+      CommitComposing();
+      if (cursor_ > 0) --cursor_;
+      break;
+    case KeyType::kRight:
+      CommitComposing();
+      if (cursor_ < buffer_.Length()) ++cursor_;
+      break;
+    case KeyType::kUp:
+      CommitComposing();
+      MoveVertically(-1);
+      break;
+    case KeyType::kDown:
+      CommitComposing();
+      MoveVertically(1);
+      break;
+    case KeyType::kPageUp:
+      CommitComposing();
+      MoveVertically(-kPageLines);
+      break;
+    case KeyType::kPageDown:
+      CommitComposing();
+      MoveVertically(kPageLines);
+      break;
+    case KeyType::kHome:
+      CommitComposing();
+      cursor_ = LineStart(buffer_.Text(), cursor_);
+      break;
+    case KeyType::kEnd:
+      CommitComposing();
+      cursor_ = LineEnd(buffer_.Text(), cursor_);
+      break;
+    case KeyType::kEscape:
+    case KeyType::kUnknown:
+      CommitComposing();
+      break;
+  }
+  return true;
+}
+
+void Editor::Insert(const std::u32string& text) {
+  if (text.empty()) return;
+  buffer_.Insert(cursor_, text);
+  cursor_ += text.size();
+  modified_ = true;
+}
+
+void Editor::CommitComposing() {
+  std::vector<CodePoint> done;
+  composer_.Commit(done);
+  Insert(std::u32string(done.begin(), done.end()));
+}
+
+void Editor::Save() {
+  std::string error;
+  if (SaveDocument(path_, buffer_.Text(), error)) {
+    modified_ = false;
+    message_ = "저장함: " + FileName(path_);
+  } else {
+    message_ = "저장 실패. " + error;
+  }
+}
+
+void Editor::MoveVertically(int lines) {
+  const std::u32string text = buffer_.Text();
+  std::size_t start = LineStart(text, cursor_);
+  const std::size_t column = cursor_ - start;
+  for (; lines < 0 && start > 0; ++lines) start = LineStart(text, start - 1);
+  for (; lines > 0; --lines) {
+    const std::size_t end = LineEnd(text, start);
+    if (end == text.size()) break;
+    start = end + 1;
+  }
+  cursor_ = std::min(start + column, LineEnd(text, start));
+}
+
+Editor::View Editor::Draw(ScreenSize size) {
+  const int text_rows = std::max(1, size.rows - 1);
+  const int cols = std::max(10, size.cols);
+
+  // 조합 중인 글자는 버퍼에 넣지 않고 커서 자리에 끼워서 보여 줌
+  std::u32string shown = buffer_.Text();
+  const CodePoint composing = composer_.Composing();
+  if (composing != 0) shown.insert(cursor_, 1, composing);
+  const std::size_t caret = cursor_ + (composing != 0 ? 1 : 0);
+
+  const std::vector<Row> rows = WrapRows(shown, cols);
+  std::size_t cursor_row = 0;
+  while (cursor_row + 1 < rows.size() && rows[cursor_row + 1].begin <= caret) {
+    ++cursor_row;
+  }
+  // 커서가 화면 밖으로 나가지 않게 보이는 범위를 옮김
+  if (cursor_row < top_row_) top_row_ = cursor_row;
+  if (cursor_row >= top_row_ + static_cast<std::size_t>(text_rows)) {
+    top_row_ = cursor_row - static_cast<std::size_t>(text_rows) + 1;
+  }
+
+  View view;
+  for (int screen_row = 0; screen_row < text_rows; ++screen_row) {
+    const std::size_t index = top_row_ + static_cast<std::size_t>(screen_row);
+    std::string line;
+    if (index < rows.size()) {
+      for (std::size_t i = rows[index].begin; i < rows[index].end; ++i) {
+        const bool underline = composing != 0 && i == cursor_;
+        if (underline) line += "\x1b[4m";  // 조합 중인 글자에 밑줄
+        AppendUtf8(shown[i], line);
+        if (underline) line += "\x1b[24m";
+      }
+    }
+    view.lines.push_back(line);
+  }
+  view.lines.push_back(StatusBar(cols));
+  view.cursor_row = static_cast<int>(cursor_row - top_row_) + 1;
+  view.cursor_col =
+      std::min(cols, WidthOf(shown, rows[cursor_row].begin, caret) + 1);
+  return view;
+}
+
+std::string Editor::StatusBar(int cols) const {
+  const std::u32string text = buffer_.Text();
+  const std::size_t line_start = LineStart(text, cursor_);
+  const auto line = 1 + std::count(text.begin(),
+                                   text.begin() +
+                                       static_cast<std::ptrdiff_t>(cursor_),
+                                   U'\n');
+  const int column = WidthOf(text, line_start, cursor_) + 1;
+
+  const std::string right = std::string(hangul_mode_ ? "[한글]" : "[영문]") +
+                            "  " + std::to_string(line) + "줄 " +
+                            std::to_string(column) + "칸 ";
+  std::string left = " 터독터독 | " + FileName(path_);
+  if (modified_) left += " (수정됨)";
+  if (!message_.empty()) left += " | " + message_;
+
+  const int right_width = DisplayWidth(right);
+  left = FitWidth(left, std::max(0, cols - right_width));
+  const int gap = cols - DisplayWidth(left) - right_width;
+  std::string bar = left + std::string(static_cast<std::size_t>(
+                                           std::max(0, gap)), ' ') + right;
+  return ansi::Reverse() + FitWidth(bar, cols) + ansi::Reset();
+}
+
+std::string Editor::Text() const {
+  std::u32string shown = buffer_.Text();
+  const CodePoint composing = composer_.Composing();
+  if (composing != 0) shown.insert(cursor_, 1, composing);
+  std::string text;
+  for (CodePoint ch : shown) AppendUtf8(ch, text);
+  return text;
+}
+
+}  // namespace terdoc

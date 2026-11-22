@@ -1,0 +1,64 @@
+// 문서 편집 화면.
+// 키 입력을 한글 조합기와 텍스트 버퍼로 보내고, 화면에 보일 줄과 상태 표시줄을 만듦.
+// 터미널 입출력과 분리해 두어 테스트에서 키를 넣고 결과를 확인할 수 있음.
+
+#ifndef TERDOC_EDIT_EDITOR_H_
+#define TERDOC_EDIT_EDITOR_H_
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+#include "edit/piece_table.h"
+#include "input/hangul_composer.h"
+#include "terminal/key.h"
+#include "terminal/terminal.h"
+
+namespace terdoc {
+
+class Editor {
+ public:
+  explicit Editor(std::string path);
+
+  // 문서 파일을 읽음. 파일이 없으면 빈 새 문서로 시작함.
+  // 터독터독 문서가 아니거나 읽을 수 없으면 error에 이유를 적고 false를 반환함.
+  bool Open(std::string& error);
+
+  // 키 하나를 처리함. 프로그램을 끝내야 하면 false를 반환함.
+  bool HandleKey(const Key& key);
+
+  struct View {
+    std::vector<std::string> lines;  // 화면 줄. 마지막 줄은 상태 표시줄
+    int cursor_row = 1;              // 1부터 세는 커서 위치
+    int cursor_col = 1;
+  };
+  // 화면 크기에 맞춰 보여 줄 내용을 만듦. 긴 줄은 화면 폭에서 줄바꿈함.
+  View Draw(ScreenSize size);
+
+  // 화면에 보이는 문서 내용 (조합 중인 글자 포함, UTF-8)
+  std::string Text() const;
+  bool hangul_mode() const { return hangul_mode_; }
+  bool modified() const { return modified_; }
+  const std::string& message() const { return message_; }
+
+ private:
+  void Insert(const std::u32string& text);
+  void CommitComposing();
+  void Save();
+  void MoveVertically(int lines);
+  std::string StatusBar(int cols) const;
+
+  std::string path_;
+  PieceTable buffer_;
+  HangulComposer composer_;
+  std::size_t cursor_ = 0;   // 버퍼 안의 글자 위치
+  std::size_t top_row_ = 0;  // 화면 맨 위에 보이는 줄 (줄바꿈한 화면 줄 기준)
+  bool hangul_mode_ = true;  // true면 영문 키를 두벌식 한글로 조합함
+  bool modified_ = false;
+  bool quit_pending_ = false;  // 저장하지 않고 끝내려 할 때 한 번 더 묻기 위함
+  std::string message_;        // 상태 표시줄에 보여 줄 안내
+};
+
+}  // namespace terdoc
+
+#endif  // TERDOC_EDIT_EDITOR_H_
