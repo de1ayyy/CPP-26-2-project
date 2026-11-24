@@ -53,6 +53,7 @@ class Editor {
   HangulComposer composer_;
   std::size_t cursor_ = 0;   // 버퍼 안의 글자 위치
   std::size_t top_row_ = 0;  // 화면 맨 위에 보이는 줄 (줄바꿈한 화면 줄 기준)
+  int goal_column_ = -1;     // 위아래로 움직일 때 머무를 화면 칸 (-1은 없음)
   bool hangul_mode_ = true;  // true면 영문 키를 두벌식 한글로 조합함
   bool modified_ = false;
   bool quit_pending_ = false;  // 저장하지 않고 끝내려 할 때 한 번 더 묻기 위함

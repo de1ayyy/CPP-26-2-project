@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "edit/cursor_motion.h"
 #include "file/document_file.h"
 #include "text/utf8.h"
 
@@ -46,16 +47,6 @@ int WidthOf(const std::u32string& text, std::size_t begin, std::size_t end) {
   int width = 0;
   for (std::size_t i = begin; i < end; ++i) width += DisplayWidth(text[i]);
   return width;
-}
-
-std::size_t LineStart(const std::u32string& text, std::size_t position) {
-  while (position > 0 && text[position - 1] != U'\n') --position;
-  return position;
-}
-
-std::size_t LineEnd(const std::u32string& text, std::size_t position) {
-  while (position < text.size() && text[position] != U'\n') ++position;
-  return position;
 }
 
 // UTF-8 문자열을 화면 폭 width 안에 들어가도록 자름
@@ -103,6 +94,12 @@ bool Editor::HandleKey(const Key& key) {
   const bool asked_to_quit = quit_pending_;
   quit_pending_ = false;
   message_.clear();
+  // 위아래로 이어서 움직일 때만 처음 칸을 기억함
+  const bool vertical = key.type == KeyType::kUp ||
+                        key.type == KeyType::kDown ||
+                        key.type == KeyType::kPageUp ||
+                        key.type == KeyType::kPageDown;
+  if (!vertical) goal_column_ = -1;
 
   switch (key.type) {
     case KeyType::kChar: {
@@ -157,11 +154,19 @@ bool Editor::HandleKey(const Key& key) {
       break;
     case KeyType::kLeft:
       CommitComposing();
-      if (cursor_ > 0) --cursor_;
+      if (key.ctrl) {
+        cursor_ = PreviousWord(buffer_.Text(), cursor_);
+      } else if (cursor_ > 0) {
+        --cursor_;
+      }
       break;
     case KeyType::kRight:
       CommitComposing();
-      if (cursor_ < buffer_.Length()) ++cursor_;
+      if (key.ctrl) {
+        cursor_ = NextWord(buffer_.Text(), cursor_);
+      } else if (cursor_ < buffer_.Length()) {
+        ++cursor_;
+      }
       break;
     case KeyType::kUp:
       CommitComposing();
@@ -179,13 +184,13 @@ bool Editor::HandleKey(const Key& key) {
       CommitComposing();
       MoveVertically(kPageLines);
       break;
-    case KeyType::kHome:
+    case KeyType::kHome:  // Ctrl+Home은 문서 처음
       CommitComposing();
-      cursor_ = LineStart(buffer_.Text(), cursor_);
+      cursor_ = key.ctrl ? 0 : LineStart(buffer_.Text(), cursor_);
       break;
-    case KeyType::kEnd:
+    case KeyType::kEnd:  // Ctrl+End는 문서 끝
       CommitComposing();
-      cursor_ = LineEnd(buffer_.Text(), cursor_);
+      cursor_ = key.ctrl ? buffer_.Length() : LineEnd(buffer_.Text(), cursor_);
       break;
     case KeyType::kEscape:
     case KeyType::kUnknown:
@@ -220,15 +225,9 @@ void Editor::Save() {
 
 void Editor::MoveVertically(int lines) {
   const std::u32string text = buffer_.Text();
-  std::size_t start = LineStart(text, cursor_);
-  const std::size_t column = cursor_ - start;
-  for (; lines < 0 && start > 0; ++lines) start = LineStart(text, start - 1);
-  for (; lines > 0; --lines) {
-    const std::size_t end = LineEnd(text, start);
-    if (end == text.size()) break;
-    start = end + 1;
-  }
-  cursor_ = std::min(start + column, LineEnd(text, start));
+  // 짧은 줄을 지나도 처음 출발한 화면 칸으로 돌아오도록 칸을 기억해 둠
+  if (goal_column_ < 0) goal_column_ = ColumnOf(text, cursor_);
+  cursor_ = MoveLines(text, cursor_, lines, goal_column_);
 }
 
 Editor::View Editor::Draw(ScreenSize size) {
@@ -275,12 +274,11 @@ Editor::View Editor::Draw(ScreenSize size) {
 
 std::string Editor::StatusBar(int cols) const {
   const std::u32string text = buffer_.Text();
-  const std::size_t line_start = LineStart(text, cursor_);
   const auto line = 1 + std::count(text.begin(),
                                    text.begin() +
                                        static_cast<std::ptrdiff_t>(cursor_),
                                    U'\n');
-  const int column = WidthOf(text, line_start, cursor_) + 1;
+  const int column = ColumnOf(text, cursor_) + 1;
 
   const std::string right = std::string(hangul_mode_ ? "[한글]" : "[영문]") +
                             "  " + std::to_string(line) + "줄 " +

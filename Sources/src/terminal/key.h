@@ -31,14 +31,19 @@ enum class KeyType {
 struct Key {
   KeyType type = KeyType::kUnknown;
   CodePoint ch = 0;  // kChar는 입력한 글자, kCtrl은 함께 누른 대문자 ('A'~'Z')
+  // 방향키, Home, End를 Ctrl(또는 Alt, Option)과 함께 눌렀으면 true.
+  // 단어 단위 이동과 문서 처음·끝 이동에 씀.
+  bool ctrl = false;
 
   static Key Char(CodePoint ch) { return {KeyType::kChar, ch}; }
   static Key Ctrl(char letter) { return {KeyType::kCtrl, CodePoint(letter)}; }
   static Key Of(KeyType type) { return {type, 0}; }
+  // Ctrl과 함께 누른 특수 키 (예: Ctrl+Left)
+  static Key CtrlOf(KeyType type) { return {type, 0, true}; }
 
   // 두 키가 같은지 비교하는 연산자와 출력 연산자를 프렌드 함수로 중복 정의함.
   friend bool operator==(const Key& a, const Key& b) {
-    return a.type == b.type && a.ch == b.ch;
+    return a.type == b.type && a.ch == b.ch && a.ctrl == b.ctrl;
   }
   friend bool operator!=(const Key& a, const Key& b) { return !(a == b); }
   friend std::ostream& operator<<(std::ostream& out, const Key& key);

@@ -5,6 +5,30 @@ namespace {
 
 constexpr unsigned char kEsc = 0x1B;
 
+// ESC [ 1 ; 수 C 처럼 수정키 번호가 붙은 시퀀스에서 번호를 떼어 냄.
+// 번호는 1 + (Shift 1, Alt 2, Ctrl 4)의 합이며, 없으면 1을 반환함.
+// 예: "[1;5C" → 5와 "[C", "[3;5~" → 5와 "[3~"
+int SplitModifier(const std::string& sequence, std::string& base) {
+  base = sequence;
+  const std::size_t semicolon = sequence.find(';');
+  if (sequence.empty() || sequence[0] != '[' ||
+      semicolon == std::string::npos || semicolon + 2 >= sequence.size()) {
+    return 1;
+  }
+  const std::string number =
+      sequence.substr(semicolon + 1, sequence.size() - semicolon - 2);
+  if (number.empty() || number.size() > 2 ||
+      number.find_first_not_of("0123456789") != std::string::npos) {
+    return 1;
+  }
+  const char final_byte = sequence.back();
+  const std::string head = sequence.substr(1, semicolon - 1);
+  // 글자로 끝나는 키(방향키, Home, End)는 앞 번호 1을 빼고, ~로 끝나는 키는 남김
+  base = final_byte == '~' ? "[" + head + "~"
+                           : std::string("[") + final_byte;
+  return std::stoi(number);
+}
+
 }  // namespace
 
 const char* KeyTypeName(KeyType type) {
@@ -33,6 +57,7 @@ std::ostream& operator<<(std::ostream& out, const Key& key) {
   if (key.type == KeyType::kCtrl) {
     return out << "Ctrl+" << static_cast<char>(key.ch);
   }
+  if (key.ctrl) out << "Ctrl+";
   out << KeyTypeName(key.type);
   if (key.type == KeyType::kChar) {
     std::string text;
@@ -88,8 +113,14 @@ void KeyDecoder::FeedEscape(unsigned char byte, std::vector<Key>& keys) {
       escape_ += static_cast<char>(byte);
       return;
     }
-    // ESC 뒤에 다른 키가 바로 옴: ESC는 따로 누른 것으로 보고 지금 바이트를 다시 처리함
     in_escape_ = false;
+    // macOS 터미널은 Option+왼쪽/오른쪽을 ESC b / ESC f로 보냄 (단어 이동)
+    if (byte == 'b' || byte == 'f') {
+      keys.push_back(
+          Key::CtrlOf(byte == 'b' ? KeyType::kLeft : KeyType::kRight));
+      return;
+    }
+    // ESC 뒤에 다른 키가 바로 옴: ESC는 따로 누른 것으로 보고 지금 바이트를 다시 처리함
     keys.push_back(Key::Of(KeyType::kEscape));
     Feed(byte, keys);
     return;
@@ -106,7 +137,17 @@ void KeyDecoder::FeedEscape(unsigned char byte, std::vector<Key>& keys) {
   }
 }
 
-Key KeyDecoder::ParseEscape(const std::string& sequence) {
+Key KeyDecoder::ParseEscape(const std::string& full) {
+  std::string sequence;
+  const int modifier = SplitModifier(full, sequence) - 1;
+  Key key = ParsePlainEscape(sequence);
+  if (key.type != KeyType::kUnknown && (modifier & (2 | 4)) != 0) {
+    key.ctrl = true;  // Alt와 Ctrl은 같은 뜻으로 받음 (터미널마다 가로채는 키가 다름)
+  }
+  return key;
+}
+
+Key KeyDecoder::ParsePlainEscape(const std::string& sequence) {
   if (sequence == "[A" || sequence == "OA") return Key::Of(KeyType::kUp);
   if (sequence == "[B" || sequence == "OB") return Key::Of(KeyType::kDown);
   if (sequence == "[C" || sequence == "OC") return Key::Of(KeyType::kRight);

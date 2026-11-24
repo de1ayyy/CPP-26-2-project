@@ -170,3 +170,35 @@ TEST(Editor, RefusesOtherFileFormats) {
   EXPECT_TRUE(Contains(error, "터독터독 문서"));
   std::filesystem::remove(std::filesystem::u8path(path));
 }
+
+TEST(Editor, KeepsColumnWhenMovingThroughShortLine) {
+  Editor editor("문서.tdoc");
+  Type(editor, "장애 보고서");  // 11칸
+  Press(editor, KeyType::kEnter);
+  Type(editor, "1");
+  Press(editor, KeyType::kEnter);
+  Type(editor, "원인 분석 결과");
+  Press(editor, KeyType::kUp, 2);  // 짧은 줄을 지나 첫 줄로
+  EXPECT_EQ(editor.Draw({6, 40}).cursor_col, 12);
+  Press(editor, KeyType::kHome);
+  Press(editor, KeyType::kRight, 2);  // '장애' 뒤 5칸
+  Press(editor, KeyType::kDown, 2);
+  Type(editor, "9");
+  EXPECT_EQ(editor.Text(), std::string("장애 보고서\n1\n원인9 분석 결과"));
+}
+
+TEST(Editor, MovesByWordAndToDocumentEnds) {
+  Editor editor("문서.tdoc");
+  editor.HandleKey(Key::Ctrl('K'));
+  Type(editor, "disk full on web-01");
+  editor.HandleKey(Key::CtrlOf(KeyType::kLeft));
+  Type(editor, "[");
+  editor.HandleKey(Key::CtrlOf(KeyType::kHome));
+  editor.HandleKey(Key::CtrlOf(KeyType::kRight));
+  Type(editor, "!");
+  EXPECT_EQ(editor.Text(), std::string("disk !full on [web-01"));
+  Press(editor, KeyType::kEnter);
+  editor.HandleKey(Key::CtrlOf(KeyType::kEnd));
+  Type(editor, ".");
+  EXPECT_EQ(editor.Text(), std::string("disk !\nfull on [web-01."));
+}

@@ -26,7 +26,9 @@ class KeyDecoder {
  private:
   void FeedAscii(char32_t ch, std::vector<Key>& keys);
   void FeedEscape(unsigned char byte, std::vector<Key>& keys);
-  static Key ParseEscape(const std::string& sequence);
+  // 수정키(Ctrl, Alt) 번호를 떼어 내고 키를 해석함
+  static Key ParseEscape(const std::string& full);
+  static Key ParsePlainEscape(const std::string& sequence);
 
   std::string escape_;  // 해석 중인 ESC 시퀀스 (ESC 바이트는 빼고 저장)
   bool in_escape_ = false;

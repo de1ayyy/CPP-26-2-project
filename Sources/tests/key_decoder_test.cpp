@@ -73,9 +73,21 @@ TEST(KeyDecoder, EscapeFollowedByLetter) {
 }
 
 TEST(KeyDecoder, UnknownSequenceBecomesOneKey) {
-  // Ctrl+오른쪽 화살표 (ESC [ 1 ; 5 C)는 아직 쓰지 않으므로 Unknown 하나가 됨
-  EXPECT_EQ(Decode("\x1b[1;5Cz"),
+  // F5 (ESC [ 1 5 ~)는 쓰지 않으므로 Unknown 하나가 됨
+  EXPECT_EQ(Decode("\x1b[15~z"),
             (Keys{Key::Of(KeyType::kUnknown), Key::Char(U'z')}));
+}
+
+TEST(KeyDecoder, ControlAndAltModifiers) {
+  // Ctrl+오른쪽(;5), Alt+왼쪽(;3), Ctrl+Home, Ctrl+Delete
+  EXPECT_EQ(Decode("\x1b[1;5C\x1b[1;3D\x1b[1;5H\x1b[3;5~"),
+            (Keys{Key::CtrlOf(KeyType::kRight), Key::CtrlOf(KeyType::kLeft),
+                  Key::CtrlOf(KeyType::kHome),
+                  Key::CtrlOf(KeyType::kDelete)}));
+  // macOS 터미널의 Option+왼쪽/오른쪽
+  EXPECT_EQ(Decode("\x1b" "b\x1b" "f"),
+            (Keys{Key::CtrlOf(KeyType::kLeft), Key::CtrlOf(KeyType::kRight)}));
+  EXPECT_EQ(Decode("\x1b[1;2A"), Keys{Key::Of(KeyType::kUp)});  // Shift만
 }
 
 TEST(KeyDecoder, BytesSplitAcrossReads) {

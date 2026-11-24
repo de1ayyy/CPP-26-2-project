@@ -3,6 +3,7 @@
 #include "terminal/windows_terminal.h"
 
 #include <memory>
+#include <string>
 
 #include "text/utf8.h"
 
@@ -16,19 +17,32 @@ namespace {
 
 // 글자가 없는 특수 키를 macOS, Linux 터미널이 보내는 ESC 시퀀스와 같게 바꿈.
 // 그래서 키 해석(KeyDecoder)은 세 운영체제에서 같은 코드를 씀.
-const char* SequenceFor(WORD virtual_key) {
+// 수정키를 함께 눌렀으면 xterm처럼 "ESC [ 1 ; 번호 C" 꼴로 만듦.
+std::string SequenceFor(WORD virtual_key, DWORD control_state) {
+  char letter = 0;              // ESC [ 뒤의 글자로 끝나는 키
+  const char* tilde = nullptr;  // ESC [ 수 ~ 로 끝나는 키
   switch (virtual_key) {
-    case VK_UP: return "\x1b[A";
-    case VK_DOWN: return "\x1b[B";
-    case VK_RIGHT: return "\x1b[C";
-    case VK_LEFT: return "\x1b[D";
-    case VK_HOME: return "\x1b[H";
-    case VK_END: return "\x1b[F";
-    case VK_DELETE: return "\x1b[3~";
-    case VK_PRIOR: return "\x1b[5~";
-    case VK_NEXT: return "\x1b[6~";
-    default: return nullptr;
+    case VK_UP: letter = 'A'; break;
+    case VK_DOWN: letter = 'B'; break;
+    case VK_RIGHT: letter = 'C'; break;
+    case VK_LEFT: letter = 'D'; break;
+    case VK_HOME: letter = 'H'; break;
+    case VK_END: letter = 'F'; break;
+    case VK_DELETE: tilde = "3"; break;
+    case VK_PRIOR: tilde = "5"; break;
+    case VK_NEXT: tilde = "6"; break;
+    default: return "";
   }
+  int modifier = 1;
+  if (control_state & SHIFT_PRESSED) modifier += 1;
+  if (control_state & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)) modifier += 2;
+  if (control_state & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED)) modifier += 4;
+
+  const std::string suffix =
+      modifier == 1 ? "" : ";" + std::to_string(modifier);
+  if (tilde != nullptr) return std::string("\x1b[") + tilde + suffix + "~";
+  if (modifier == 1) return std::string("\x1b[") + letter;
+  return "\x1b[1" + suffix + letter;
 }
 
 }  // namespace
@@ -68,8 +82,9 @@ ScreenSize WindowsTerminal::Size() const {
 }
 
 bool WindowsTerminal::ReadBytes(std::string& bytes, int timeout_ms) {
-  const DWORD wait = WaitForSingleObject(
-      input_handle_, timeout_ms < 0 ? INFINITE : static_cast<DWORD>(timeout_ms));
+  const DWORD timeout =
+      timeout_ms < 0 ? INFINITE : static_cast<DWORD>(timeout_ms);
+  const DWORD wait = WaitForSingleObject(input_handle_, timeout);
   if (wait != WAIT_OBJECT_0) return false;
 
   INPUT_RECORD records[64];
@@ -90,8 +105,7 @@ void WindowsTerminal::AppendKeyEvent(const KEY_EVENT_RECORD& event,
   const WORD repeat = event.wRepeatCount > 0 ? event.wRepeatCount : 1;
   for (WORD n = 0; n < repeat; ++n) {
     if (ch == 0) {
-      const char* sequence = SequenceFor(event.wVirtualKeyCode);
-      if (sequence != nullptr) bytes += sequence;
+      bytes += SequenceFor(event.wVirtualKeyCode, event.dwControlKeyState);
       continue;
     }
     if (ch >= 0xD800 && ch <= 0xDBFF) {  // UTF-16 앞부분: 뒷부분을 기다림
