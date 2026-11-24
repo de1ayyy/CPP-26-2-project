@@ -202,3 +202,65 @@ TEST(Editor, MovesByWordAndToDocumentEnds) {
   Type(editor, ".");
   EXPECT_EQ(editor.Text(), std::string("disk !\nfull on [web-01."));
 }
+
+TEST(Editor, SelectsWithShiftAndCopiesAndPastes) {
+  Editor editor("문서.tdoc");
+  Type(editor, "장애 보고서");
+  Press(editor, KeyType::kHome);
+  editor.HandleKey(Key::ShiftOf(KeyType::kRight));
+  editor.HandleKey(Key::ShiftOf(KeyType::kRight));
+  EXPECT_EQ(editor.SelectedText(), std::string("장애"));
+  EXPECT_TRUE(Contains(editor.message(), "블록 2자"));
+  editor.HandleKey(Key::Ctrl('C'));
+  EXPECT_EQ(editor.SelectedText(), std::string(""));
+  editor.HandleKey(Key::CtrlOf(KeyType::kEnd));
+  Type(editor, " ");
+  editor.HandleKey(Key::Ctrl('V'));
+  EXPECT_EQ(editor.Text(), std::string("장애 보고서 장애"));
+  EXPECT_TRUE(editor.modified());
+}
+
+TEST(Editor, CutsWithBlockModeAndReplacesSelection) {
+  Editor editor("문서.tdoc");
+  Type(editor, "원인 분석 결과");
+  Press(editor, KeyType::kHome);
+  editor.HandleKey(Key::Ctrl('B'));  // Shift가 안 되는 터미널을 위한 블록 모드
+  Press(editor, KeyType::kRight, 3);
+  editor.HandleKey(Key::Ctrl('X'));
+  EXPECT_EQ(editor.Text(), std::string("분석 결과"));
+  Press(editor, KeyType::kEnd);
+  editor.HandleKey(Key::Ctrl('V'));
+  EXPECT_EQ(editor.Text(), std::string("분석 결과원인 "));
+  // 전체를 선택하고 입력하면 선택한 글이 새 글로 바뀜
+  editor.HandleKey(Key::Ctrl('A'));
+  Type(editor, "rk");
+  EXPECT_EQ(editor.Text(), std::string("가"));
+}
+
+TEST(Editor, BackspaceAndEscapeWithSelection) {
+  Editor editor("문서.tdoc");
+  Type(editor, "123456");
+  editor.HandleKey(Key::ShiftOf(KeyType::kLeft));
+  editor.HandleKey(Key::ShiftOf(KeyType::kLeft));
+  Press(editor, KeyType::kBackspace);  // 선택한 두 글자만 지움
+  EXPECT_EQ(editor.Text(), std::string("1234"));
+  editor.HandleKey(Key::ShiftOf(KeyType::kHome));
+  Press(editor, KeyType::kEscape);
+  EXPECT_EQ(editor.SelectedText(), std::string(""));
+  editor.HandleKey(Key::Ctrl('V'));  // 복사한 글이 없으면 안내만 함
+  EXPECT_EQ(editor.Text(), std::string("1234"));
+  EXPECT_TRUE(Contains(editor.message(), "붙여넣을 글이 없음"));
+}
+
+TEST(Editor, DrawsSelectionReversed) {
+  Editor editor("문서.tdoc");
+  Type(editor, "123");
+  Press(editor, KeyType::kEnter);
+  Type(editor, "456");
+  Press(editor, KeyType::kUp);
+  Press(editor, KeyType::kLeft);
+  editor.HandleKey(Key::ShiftOf(KeyType::kDown));
+  const Editor::View view = editor.Draw({5, 20});
+  EXPECT_EQ(view.lines[0], std::string("12\x1b[7m3\x1b[27m"));
+  EXPECT_EQ(view.lines[1], std::string("\x1b[7m45\x1b[27m6"));
+}

@@ -13,6 +13,28 @@ namespace {
 constexpr char kHelp[] = "Ctrl+S 저장 | Ctrl+K 한/영 | Ctrl+Q 끝내기";
 constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
 
+bool IsMovement(KeyType type) {
+  switch (type) {
+    case KeyType::kUp:
+    case KeyType::kDown:
+    case KeyType::kLeft:
+    case KeyType::kRight:
+    case KeyType::kHome:
+    case KeyType::kEnd:
+    case KeyType::kPageUp:
+    case KeyType::kPageDown:
+      return true;
+    default:
+      return false;
+  }
+}
+
+std::string ToUtf8(const std::u32string& text) {
+  std::string out;
+  for (CodePoint ch : text) AppendUtf8(ch, out);
+  return out;
+}
+
 // 줄바꿈한 화면 줄 하나: 표시할 글자의 [begin, end) 범위
 struct Row {
   std::size_t begin;
@@ -101,8 +123,19 @@ bool Editor::HandleKey(const Key& key) {
                         key.type == KeyType::kPageDown;
   if (!vertical) goal_column_ = -1;
 
+  // 움직이는 키: Shift를 누르거나 블록 모드면 선택을 넓히고, 아니면 선택을 풂
+  if (IsMovement(key.type)) {
+    CommitComposing();
+    if (key.shift || block_mode_) {
+      if (!anchor_) anchor_ = cursor_;
+    } else {
+      anchor_.reset();
+    }
+  }
+
   switch (key.type) {
     case KeyType::kChar: {
+      EraseSelection();  // 선택한 글은 새로 입력한 글로 바뀜
       const CodePoint jamo = hangul_mode_ ? DubeolsikJamo(key.ch) : 0;
       if (jamo != 0) {
         std::vector<CodePoint> done;
@@ -127,16 +160,34 @@ bool Editor::HandleKey(const Key& key) {
       }
       if (key.ch == 'S') Save();
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
+      if (key.ch == 'C' || key.ch == 'X') Copy(key.ch == 'X');
+      if (key.ch == 'V') Paste();
+      if (key.ch == 'A') {  // 문서 전체 선택
+        block_mode_ = false;
+        anchor_ = 0;
+        cursor_ = buffer_.Length();
+      }
+      if (key.ch == 'B') {  // 블록 모드 켜기·끄기
+        block_mode_ = !block_mode_;
+        if (block_mode_) {
+          anchor_ = cursor_;
+        } else {
+          anchor_.reset();
+        }
+      }
       break;
     case KeyType::kEnter:
       CommitComposing();
+      EraseSelection();
       Insert(U"\n");
       break;
     case KeyType::kTab:
       CommitComposing();
+      EraseSelection();
       Insert(U"    ");
       break;
     case KeyType::kBackspace:
+      if (EraseSelection()) break;
       if (composer_.Backspace()) {
         modified_ = true;  // 조합 중인 글자에서 자모 하나만 지움
       } else if (cursor_ > 0) {
@@ -147,6 +198,7 @@ bool Editor::HandleKey(const Key& key) {
       break;
     case KeyType::kDelete:
       CommitComposing();
+      if (EraseSelection()) break;
       if (cursor_ < buffer_.Length()) {
         buffer_.Erase(cursor_, 1);
         modified_ = true;
@@ -193,11 +245,80 @@ bool Editor::HandleKey(const Key& key) {
       cursor_ = key.ctrl ? buffer_.Length() : LineEnd(buffer_.Text(), cursor_);
       break;
     case KeyType::kEscape:
+      CommitComposing();
+      ClearSelection();
+      break;
     case KeyType::kUnknown:
       CommitComposing();
       break;
   }
+
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  if (message_.empty() && Selection(begin, end)) {
+    message_ = "블록 " + std::to_string(end - begin) +
+               "자 | Ctrl+C 복사 | Ctrl+X 잘라내기";
+  } else if (message_.empty() && block_mode_) {
+    message_ = "블록 모드: 방향키로 선택함 | Esc 취소";
+  }
   return true;
+}
+
+bool Editor::Selection(std::size_t& begin, std::size_t& end) const {
+  if (!anchor_ || *anchor_ == cursor_) return false;
+  begin = std::min(*anchor_, cursor_);
+  end = std::max(*anchor_, cursor_);
+  return true;
+}
+
+bool Editor::EraseSelection() {
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  const bool selected = Selection(begin, end);
+  ClearSelection();
+  if (!selected) return false;
+  buffer_.Erase(begin, end - begin);
+  cursor_ = begin;
+  modified_ = true;
+  return true;
+}
+
+void Editor::ClearSelection() {
+  anchor_.reset();
+  block_mode_ = false;
+}
+
+void Editor::Copy(bool cut) {
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  if (!Selection(begin, end)) {
+    message_ = "선택한 글이 없음. Shift+방향키나 Ctrl+B로 선택함";
+    return;
+  }
+  clipboard_ = buffer_.Text().substr(begin, end - begin);
+  if (cut) {
+    EraseSelection();
+  } else {
+    ClearSelection();
+  }
+  message_ = std::to_string(clipboard_.size()) +
+             (cut ? "자 잘라냄" : "자 복사함") + " | Ctrl+V 붙여넣기";
+}
+
+void Editor::Paste() {
+  if (clipboard_.empty()) {
+    message_ = "붙여넣을 글이 없음";
+    return;
+  }
+  EraseSelection();
+  Insert(clipboard_);
+}
+
+std::string Editor::SelectedText() const {
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  if (!Selection(begin, end)) return "";
+  return ToUtf8(buffer_.Text().substr(begin, end - begin));
 }
 
 void Editor::Insert(const std::u32string& text) {
@@ -251,17 +372,32 @@ Editor::View Editor::Draw(ScreenSize size) {
     top_row_ = cursor_row - static_cast<std::size_t>(text_rows) + 1;
   }
 
+  // 선택한 블록은 글자색과 배경색을 바꿔(반전) 보여 줌.
+  // 블록을 선택하는 동안에는 조합 중인 글자가 없으므로 위치가 밀리지 않음.
+  std::size_t select_begin = 0;
+  std::size_t select_end = 0;
+  if (composing != 0 || !Selection(select_begin, select_end)) {
+    select_begin = select_end = 0;
+  }
+
   View view;
   for (int screen_row = 0; screen_row < text_rows; ++screen_row) {
     const std::size_t index = top_row_ + static_cast<std::size_t>(screen_row);
     std::string line;
     if (index < rows.size()) {
+      bool reversed = false;
       for (std::size_t i = rows[index].begin; i < rows[index].end; ++i) {
+        const bool selected = i >= select_begin && i < select_end;
+        if (selected != reversed) {
+          line += selected ? "\x1b[7m" : "\x1b[27m";
+          reversed = selected;
+        }
         const bool underline = composing != 0 && i == cursor_;
         if (underline) line += "\x1b[4m";  // 조합 중인 글자에 밑줄
         AppendUtf8(shown[i], line);
         if (underline) line += "\x1b[24m";
       }
+      if (reversed) line += "\x1b[27m";
     }
     view.lines.push_back(line);
   }
@@ -299,9 +435,7 @@ std::string Editor::Text() const {
   std::u32string shown = buffer_.Text();
   const CodePoint composing = composer_.Composing();
   if (composing != 0) shown.insert(cursor_, 1, composing);
-  std::string text;
-  for (CodePoint ch : shown) AppendUtf8(ch, text);
-  return text;
+  return ToUtf8(shown);
 }
 
 }  // namespace terdoc

@@ -6,6 +6,7 @@
 #define TERDOC_EDIT_EDITOR_H_
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -37,6 +38,8 @@ class Editor {
 
   // 화면에 보이는 문서 내용 (조합 중인 글자 포함, UTF-8)
   std::string Text() const;
+  // 블록으로 선택한 글 (UTF-8). 선택하지 않았으면 빈 문자열
+  std::string SelectedText() const;
   bool hangul_mode() const { return hangul_mode_; }
   bool modified() const { return modified_; }
   const std::string& message() const { return message_; }
@@ -46,6 +49,13 @@ class Editor {
   void CommitComposing();
   void Save();
   void MoveVertically(int lines);
+  // 선택한 범위 [begin, end). 선택하지 않았거나 비어 있으면 false
+  bool Selection(std::size_t& begin, std::size_t& end) const;
+  // 선택한 글을 지움. 지운 글이 있으면 true
+  bool EraseSelection();
+  void ClearSelection();
+  void Copy(bool cut);
+  void Paste();
   std::string StatusBar(int cols) const;
 
   std::string path_;
@@ -54,6 +64,10 @@ class Editor {
   std::size_t cursor_ = 0;   // 버퍼 안의 글자 위치
   std::size_t top_row_ = 0;  // 화면 맨 위에 보이는 줄 (줄바꿈한 화면 줄 기준)
   int goal_column_ = -1;     // 위아래로 움직일 때 머무를 화면 칸 (-1은 없음)
+  // 블록 선택을 시작한 위치. 선택 범위는 anchor_와 cursor_ 사이
+  std::optional<std::size_t> anchor_;
+  bool block_mode_ = false;  // Ctrl+B로 켬. Shift 없이 움직여도 선택을 넓힘
+  std::u32string clipboard_;  // 복사하거나 잘라낸 글 (프로그램 안에서만 씀)
   bool hangul_mode_ = true;  // true면 영문 키를 두벌식 한글로 조합함
   bool modified_ = false;
   bool quit_pending_ = false;  // 저장하지 않고 끝내려 할 때 한 번 더 묻기 위함

@@ -87,7 +87,14 @@ TEST(KeyDecoder, ControlAndAltModifiers) {
   // macOS 터미널의 Option+왼쪽/오른쪽
   EXPECT_EQ(Decode("\x1b" "b\x1b" "f"),
             (Keys{Key::CtrlOf(KeyType::kLeft), Key::CtrlOf(KeyType::kRight)}));
-  EXPECT_EQ(Decode("\x1b[1;2A"), Keys{Key::Of(KeyType::kUp)});  // Shift만
+}
+
+TEST(KeyDecoder, ShiftModifier) {
+  EXPECT_EQ(Decode("\x1b[1;2A\x1b[1;2F"),
+            (Keys{Key::ShiftOf(KeyType::kUp), Key::ShiftOf(KeyType::kEnd)}));
+  Key ctrl_shift_left = Key::CtrlOf(KeyType::kLeft);
+  ctrl_shift_left.shift = true;
+  EXPECT_EQ(Decode("\x1b[1;6D"), Keys{ctrl_shift_left});
 }
 
 TEST(KeyDecoder, BytesSplitAcrossReads) {

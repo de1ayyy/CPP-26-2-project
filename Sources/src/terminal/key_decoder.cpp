@@ -58,6 +58,7 @@ std::ostream& operator<<(std::ostream& out, const Key& key) {
     return out << "Ctrl+" << static_cast<char>(key.ch);
   }
   if (key.ctrl) out << "Ctrl+";
+  if (key.shift) out << "Shift+";
   out << KeyTypeName(key.type);
   if (key.type == KeyType::kChar) {
     std::string text;
@@ -141,9 +142,10 @@ Key KeyDecoder::ParseEscape(const std::string& full) {
   std::string sequence;
   const int modifier = SplitModifier(full, sequence) - 1;
   Key key = ParsePlainEscape(sequence);
-  if (key.type != KeyType::kUnknown && (modifier & (2 | 4)) != 0) {
-    key.ctrl = true;  // Alt와 Ctrl은 같은 뜻으로 받음 (터미널마다 가로채는 키가 다름)
-  }
+  if (key.type == KeyType::kUnknown) return key;
+  // Alt와 Ctrl은 같은 뜻으로 받음 (터미널마다 가로채는 키가 다름)
+  key.ctrl = (modifier & (2 | 4)) != 0;
+  key.shift = (modifier & 1) != 0;
   return key;
 }
 
