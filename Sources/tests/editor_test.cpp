@@ -264,3 +264,39 @@ TEST(Editor, DrawsSelectionReversed) {
   EXPECT_EQ(view.lines[0], std::string("12\x1b[7m3\x1b[27m"));
   EXPECT_EQ(view.lines[1], std::string("\x1b[7m45\x1b[27m6"));
 }
+
+TEST(Editor, UndoesAndRedoesEdits) {
+  Editor editor("문서.tdoc");
+  Type(editor, "wkddo qhrhtj");  // 장애 보고서
+  editor.HandleKey(Key::Ctrl('Z'));  // 조합 중인 '서'까지 넣고 "보고서"를 되돌림
+  EXPECT_EQ(editor.Text(), std::string("장애 "));
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.Text(), std::string(""));
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.message(), std::string("되돌릴 것이 없음"));
+  editor.HandleKey(Key::Ctrl('Y'));
+  editor.HandleKey(Key::Ctrl('Y'));
+  EXPECT_EQ(editor.Text(), std::string("장애 보고서"));
+  Type(editor, "1");  // 커서가 다시 실행한 글 뒤에 있음
+  EXPECT_EQ(editor.Text(), std::string("장애 보고서1"));
+}
+
+TEST(Editor, UndoesCutPasteAndBackspace) {
+  Editor editor("문서.tdoc");
+  Type(editor, "123 456");
+  editor.HandleKey(Key::ShiftOf(KeyType::kHome));
+  editor.HandleKey(Key::Ctrl('X'));
+  EXPECT_EQ(editor.Text(), std::string(""));
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.Text(), std::string("123 456"));
+  Press(editor, KeyType::kBackspace, 3);  // 이어서 지운 세 글자는 한 단계
+  EXPECT_EQ(editor.Text(), std::string("123 456"));  // 커서가 처음에 있음
+  editor.HandleKey(Key::CtrlOf(KeyType::kEnd));
+  Press(editor, KeyType::kBackspace, 3);
+  EXPECT_EQ(editor.Text(), std::string("123 "));
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.Text(), std::string("123 456"));
+  editor.HandleKey(Key::Ctrl('V'));
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.Text(), std::string("123 456"));
+}

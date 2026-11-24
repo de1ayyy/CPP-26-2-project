@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "edit/edit_command.h"
 #include "edit/piece_table.h"
 #include "input/hangul_composer.h"
 #include "terminal/key.h"
@@ -46,6 +47,9 @@ class Editor {
 
  private:
   void Insert(const std::u32string& text);
+  // [position, position + count)를 지움. 지우기 전 커서 위치를 함께 기록함
+  void Erase(std::size_t position, std::size_t count);
+  void UndoOrRedo(bool redo);
   void CommitComposing();
   void Save();
   void MoveVertically(int lines);
@@ -60,6 +64,7 @@ class Editor {
 
   std::string path_;
   PieceTable buffer_;
+  UndoHistory history_;  // 문서를 바꾸는 일은 모두 이 기록을 거침
   HangulComposer composer_;
   std::size_t cursor_ = 0;   // 버퍼 안의 글자 위치
   std::size_t top_row_ = 0;  // 화면 맨 위에 보이는 줄 (줄바꿈한 화면 줄 기준)

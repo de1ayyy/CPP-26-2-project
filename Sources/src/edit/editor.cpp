@@ -1,6 +1,7 @@
 #include "edit/editor.h"
 
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 #include "edit/cursor_motion.h"
@@ -10,7 +11,8 @@
 namespace terdoc {
 namespace {
 
-constexpr char kHelp[] = "Ctrl+S 저장 | Ctrl+K 한/영 | Ctrl+Q 끝내기";
+constexpr char kHelp[] =
+    "Ctrl+S 저장 | Ctrl+K 한/영 | Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
 
 bool IsMovement(KeyType type) {
@@ -126,6 +128,7 @@ bool Editor::HandleKey(const Key& key) {
   // 움직이는 키: Shift를 누르거나 블록 모드면 선택을 넓히고, 아니면 선택을 풂
   if (IsMovement(key.type)) {
     CommitComposing();
+    history_.Seal();  // 다른 곳에서 입력한 글은 따로 되돌림
     if (key.shift || block_mode_) {
       if (!anchor_) anchor_ = cursor_;
     } else {
@@ -162,6 +165,7 @@ bool Editor::HandleKey(const Key& key) {
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
       if (key.ch == 'C' || key.ch == 'X') Copy(key.ch == 'X');
       if (key.ch == 'V') Paste();
+      if (key.ch == 'Z' || key.ch == 'Y') UndoOrRedo(key.ch == 'Y');
       if (key.ch == 'A') {  // 문서 전체 선택
         block_mode_ = false;
         anchor_ = 0;
@@ -191,18 +195,13 @@ bool Editor::HandleKey(const Key& key) {
       if (composer_.Backspace()) {
         modified_ = true;  // 조합 중인 글자에서 자모 하나만 지움
       } else if (cursor_ > 0) {
-        buffer_.Erase(cursor_ - 1, 1);
-        --cursor_;
-        modified_ = true;
+        Erase(cursor_ - 1, 1);
       }
       break;
     case KeyType::kDelete:
       CommitComposing();
       if (EraseSelection()) break;
-      if (cursor_ < buffer_.Length()) {
-        buffer_.Erase(cursor_, 1);
-        modified_ = true;
-      }
+      if (cursor_ < buffer_.Length()) Erase(cursor_, 1);
       break;
     case KeyType::kLeft:
       CommitComposing();
@@ -277,9 +276,8 @@ bool Editor::EraseSelection() {
   const bool selected = Selection(begin, end);
   ClearSelection();
   if (!selected) return false;
-  buffer_.Erase(begin, end - begin);
-  cursor_ = begin;
-  modified_ = true;
+  history_.Seal();  // 블록 지우기는 한 단계로 따로 둠
+  Erase(begin, end - begin);
   return true;
 }
 
@@ -323,9 +321,31 @@ std::string Editor::SelectedText() const {
 
 void Editor::Insert(const std::u32string& text) {
   if (text.empty()) return;
-  buffer_.Insert(cursor_, text);
-  cursor_ += text.size();
+  cursor_ = history_.Execute(std::make_unique<InsertCommand>(cursor_, text),
+                             buffer_);
   modified_ = true;
+}
+
+void Editor::Erase(std::size_t position, std::size_t count) {
+  if (count == 0 || position >= buffer_.Length()) return;
+  std::u32string erased = buffer_.Text().substr(position, count);
+  cursor_ = history_.Execute(
+      std::make_unique<EraseCommand>(position, std::move(erased), cursor_),
+      buffer_);
+  modified_ = true;
+}
+
+void Editor::UndoOrRedo(bool redo) {
+  // 조합 중이던 글자는 CommitComposing으로 이미 문서에 들어가 함께 되돌려짐
+  ClearSelection();
+  const bool done = redo ? history_.Redo(buffer_, cursor_)
+                         : history_.Undo(buffer_, cursor_);
+  if (done) {
+    modified_ = true;
+    message_ = redo ? "다시 실행함" : "되돌림";
+  } else {
+    message_ = redo ? "다시 실행할 것이 없음" : "되돌릴 것이 없음";
+  }
 }
 
 void Editor::CommitComposing() {
