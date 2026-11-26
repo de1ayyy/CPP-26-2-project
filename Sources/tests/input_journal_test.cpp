@@ -171,3 +171,53 @@ TEST(InputJournal, ReportsUnwritablePath) {
                              InsertRecords(0, U"a", 0), error));
   EXPECT_FALSE(error.empty());
 }
+
+TEST(JournalWriter, NumbersRecordsAndSyncsEachAppend) {
+  TempDir dir;
+  const std::string path = dir.File("문서.tdoc.journal");
+  terdoc::JournalWriter writer;
+  std::string error;
+  EXPECT_TRUE(writer.Start(path, error));
+  EXPECT_EQ(SizeOf(path), std::uintmax_t{8});  // 머리말만 있음
+
+  // 일련번호는 넘긴 값과 상관없이 0부터 이어서 붙임
+  EXPECT_TRUE(writer.Append(InsertRecords(0, U"ab", 7), error));
+  EXPECT_TRUE(writer.Append({Erase(0, 1, 0)}, error));
+  EXPECT_EQ(writer.next_sequence(), std::uint32_t{3});
+  // 닫지 않아도 파일에 이미 들어가 있음
+  std::vector<JournalRecord> read;
+  EXPECT_TRUE(ReadJournal(path, read) == JournalReadResult::kOk);
+  EXPECT_EQ(read.size(), std::size_t{3});
+  EXPECT_EQ(read[0].sequence, std::uint32_t{0});
+  EXPECT_TRUE(read[2] == Erase(0, 1, 2));
+}
+
+TEST(JournalWriter, RestartsAndDiscards) {
+  TempDir dir;
+  const std::string path = dir.File("c.journal");
+  terdoc::JournalWriter writer;
+  std::string error;
+  EXPECT_TRUE(writer.Start(path, error));
+  EXPECT_TRUE(writer.Append(InsertRecords(0, U"가나", 0), error));
+  EXPECT_TRUE(writer.Restart(error));  // 저장한 뒤처럼 비움
+  EXPECT_EQ(SizeOf(path), std::uintmax_t{8});
+  EXPECT_TRUE(writer.Append(InsertRecords(2, U"다", 0), error));
+  std::vector<JournalRecord> read;
+  EXPECT_TRUE(ReadJournal(path, read) == JournalReadResult::kOk);
+  EXPECT_EQ(read.size(), std::size_t{1});
+  EXPECT_EQ(read[0].sequence, std::uint32_t{0});
+
+  writer.Discard();
+  EXPECT_FALSE(writer.is_open());
+  EXPECT_FALSE(std::filesystem::exists(std::filesystem::u8path(path)));
+  EXPECT_FALSE(writer.Append(InsertRecords(0, U"a", 0), error));
+}
+
+TEST(JournalWriter, ReportsUnwritablePath) {
+  TempDir dir;
+  terdoc::JournalWriter writer;
+  std::string error;
+  EXPECT_FALSE(writer.Start(dir.File("없는폴더/a.journal"), error));
+  EXPECT_FALSE(error.empty());
+  EXPECT_FALSE(writer.is_open());
+}

@@ -1,6 +1,7 @@
 // piece table 텍스트 버퍼를 확인함.
 
 #include <string>
+#include <vector>
 
 #include "edit/piece_table.h"
 #include "test_runner.h"
@@ -77,4 +78,23 @@ TEST(PieceTable, KeepsWorkingAfterManyEdits) {
   expected += std::string(50, 'a');
   EXPECT_EQ(table.Length(), 100u);
   EXPECT_EQ(Text(table), expected);
+}
+
+TEST(PieceTable, RecordsChangesOnlyWhenAsked) {
+  PieceTable table(U"보고서");
+  table.Insert(0, U"장애 ");
+  EXPECT_TRUE(table.TakeChanges().empty());  // 기본은 모으지 않음
+
+  table.set_record_changes(true);
+  table.Insert(99, U"!");  // 길이보다 큰 위치는 끝으로 맞춘 위치를 적음
+  table.Erase(1, 100);     // 실제로 지운 글자 수를 적음
+  const std::vector<terdoc::BufferChange> changes = table.TakeChanges();
+  EXPECT_EQ(changes.size(), std::size_t{2});
+  EXPECT_TRUE(changes[0].insert);
+  EXPECT_EQ(changes[0].position, std::size_t{6});
+  EXPECT_TRUE(changes[0].text == std::u32string(U"!"));
+  EXPECT_FALSE(changes[1].insert);
+  EXPECT_EQ(changes[1].position, std::size_t{1});
+  EXPECT_EQ(changes[1].count, std::size_t{6});
+  EXPECT_TRUE(table.TakeChanges().empty());  // 꺼내면 비워짐
 }

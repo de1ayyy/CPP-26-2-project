@@ -11,6 +11,14 @@
 
 namespace terdoc {
 
+// 버퍼에 한 일 하나. 입력 기록(강제 종료 후 복구용)에 옮겨 적는 데 씀.
+struct BufferChange {
+  bool insert = true;       // true면 넣기, false면 지우기
+  std::size_t position = 0;
+  std::u32string text;      // 넣은 글 (넣기일 때)
+  std::size_t count = 0;    // 지운 글자 수 (지우기일 때)
+};
+
 class PieceTable {
  public:
   PieceTable() = default;
@@ -25,6 +33,11 @@ class PieceTable {
   std::u32string Text() const;
   std::size_t Length() const { return length_; }
   std::size_t PieceCount() const { return pieces_.size(); }
+
+  // 켜 두면 Insert와 Erase로 바뀐 내용을 차례로 모아 둠
+  void set_record_changes(bool on) { record_changes_ = on; }
+  // 모아 둔 변경을 꺼내고 목록을 비움
+  std::vector<BufferChange> TakeChanges();
 
  private:
   enum class Source { kOriginal, kAdd };
@@ -44,6 +57,8 @@ class PieceTable {
   std::u32string add_;
   std::vector<Piece> pieces_;
   std::size_t length_ = 0;
+  bool record_changes_ = false;
+  std::vector<BufferChange> changes_;
 };
 
 }  // namespace terdoc

@@ -1,6 +1,7 @@
 #include "edit/editor.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 #include <utility>
 
@@ -100,9 +101,11 @@ bool Editor::Open(std::string& error) {
   switch (LoadDocument(path_, text)) {
     case LoadResult::kOk:
       buffer_ = PieceTable(std::move(text));
+      StartJournal();
       return true;
     case LoadResult::kNotFound:
       message_ = std::string("새 문서 | ") + kHelp;
+      StartJournal();
       return true;
     case LoadResult::kNotDocument:
       error = "터독터독 문서(.tdoc)가 아님: " + path_;
@@ -114,7 +117,54 @@ bool Editor::Open(std::string& error) {
   return false;
 }
 
+void Editor::StartJournal() {
+  // 지난번에 끝내지 못하고 남은 기록은 복구에 쓰므로 덮어쓰지 않음
+  std::vector<JournalRecord> left;
+  const JournalReadResult found = ReadJournal(JournalPath(), left);
+  if (found == JournalReadResult::kNotJournal ||
+      found == JournalReadResult::kReadError || !left.empty()) {
+    message_ = "지난 입력 기록이 남아 있어 이번에는 기록하지 않음: " +
+               FileName(JournalPath());
+    return;
+  }
+  std::string error;
+  if (!journal_.Start(JournalPath(), error)) {
+    message_ = "입력 기록 없이 편집함. " + error;
+    return;
+  }
+  buffer_.set_record_changes(true);
+}
+
+void Editor::FlushJournal() {
+  if (!journal_.is_open()) return;
+  std::vector<JournalRecord> records;
+  for (const BufferChange& change : buffer_.TakeChanges()) {
+    if (change.insert) {
+      const std::vector<JournalRecord> inserted =
+          InsertRecords(change.position, change.text, 0);
+      records.insert(records.end(), inserted.begin(), inserted.end());
+    } else {
+      JournalRecord erased;
+      erased.op = JournalOp::kErase;
+      erased.position = change.position;
+      erased.value = static_cast<std::uint32_t>(change.count);
+      records.push_back(erased);
+    }
+  }
+  std::string error;
+  if (!journal_.Append(std::move(records), error)) {
+    message_ = "입력 기록 실패. " + error;
+  }
+}
+
 bool Editor::HandleKey(const Key& key) {
+  const bool keep_running = Dispatch(key);
+  FlushJournal();
+  if (!keep_running) journal_.Discard();  // 정상 종료라 복구할 일이 없음
+  return keep_running;
+}
+
+bool Editor::Dispatch(const Key& key) {
   const bool asked_to_quit = quit_pending_;
   quit_pending_ = false;
   message_.clear();
@@ -359,6 +409,11 @@ void Editor::Save() {
   if (SaveDocument(path_, buffer_.Text(), error)) {
     modified_ = false;
     message_ = "저장함: " + FileName(path_);
+    // 저장한 문서가 새 기준이 되므로 입력 기록을 비우고 다시 셈
+    buffer_.TakeChanges();
+    if (journal_.is_open() && !journal_.Restart(error)) {
+      message_ += " | 입력 기록 실패. " + error;
+    }
   } else {
     message_ = "저장 실패. " + error;
   }

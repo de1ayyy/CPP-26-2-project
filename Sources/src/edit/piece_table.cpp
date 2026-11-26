@@ -52,6 +52,7 @@ void PieceTable::Insert(std::size_t position, const std::u32string& text) {
   }
   add_ += text;
   length_ += text.size();
+  if (record_changes_) changes_.push_back({true, position, text, 0});
 }
 
 void PieceTable::Erase(std::size_t position, std::size_t count) {
@@ -76,6 +77,15 @@ void PieceTable::Erase(std::size_t position, std::size_t count) {
   }
   pieces_ = std::move(kept);
   length_ -= end - position;
+  if (record_changes_) {
+    changes_.push_back({false, position, U"", end - position});
+  }
+}
+
+std::vector<BufferChange> PieceTable::TakeChanges() {
+  std::vector<BufferChange> taken = std::move(changes_);
+  changes_.clear();
+  return taken;
 }
 
 std::u32string PieceTable::Text() const {

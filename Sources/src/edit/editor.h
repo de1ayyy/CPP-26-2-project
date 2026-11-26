@@ -12,6 +12,7 @@
 
 #include "edit/edit_command.h"
 #include "edit/piece_table.h"
+#include "file/input_journal.h"
 #include "input/hangul_composer.h"
 #include "terminal/key.h"
 #include "terminal/terminal.h"
@@ -24,10 +25,17 @@ class Editor {
 
   // 문서 파일을 읽음. 파일이 없으면 빈 새 문서로 시작함.
   // 터독터독 문서가 아니거나 읽을 수 없으면 error에 이유를 적고 false를 반환함.
+  // 읽은 뒤 입력 기록 파일(문서 이름 + ".journal")을 만들어 바꾼 내용을 적음.
   bool Open(std::string& error);
 
   // 키 하나를 처리함. 프로그램을 끝내야 하면 false를 반환함.
+  // 문서를 바꿨으면 입력 기록에 덧붙이고 디스크에 내림.
+  // 끝낼 때는 입력 기록 파일을 지움.
   bool HandleKey(const Key& key);
+
+  // 입력 기록 파일 경로
+  std::string JournalPath() const { return path_ + ".journal"; }
+  bool journaling() const { return journal_.is_open(); }
 
   struct View {
     std::vector<std::string> lines;  // 화면 줄. 마지막 줄은 상태 표시줄
@@ -46,6 +54,11 @@ class Editor {
   const std::string& message() const { return message_; }
 
  private:
+  // 키 하나에 맞는 일을 함. 끝내야 하면 false
+  bool Dispatch(const Key& key);
+  void StartJournal();
+  // 버퍼에 모인 변경을 입력 기록에 덧붙임
+  void FlushJournal();
   void Insert(const std::u32string& text);
   // [position, position + count)를 지움. 지우기 전 커서 위치를 함께 기록함
   void Erase(std::size_t position, std::size_t count);
@@ -65,6 +78,7 @@ class Editor {
   std::string path_;
   PieceTable buffer_;
   UndoHistory history_;  // 문서를 바꾸는 일은 모두 이 기록을 거침
+  JournalWriter journal_;  // 강제 종료 후 복구를 위한 입력 기록
   HangulComposer composer_;
   std::size_t cursor_ = 0;   // 버퍼 안의 글자 위치
   std::size_t top_row_ = 0;  // 화면 맨 위에 보이는 줄 (줄바꿈한 화면 줄 기준)

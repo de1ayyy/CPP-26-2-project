@@ -2,9 +2,11 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #include "edit/editor.h"
 #include "file/document_file.h"
+#include "file/input_journal.h"
 #include "terminal/key.h"
 #include "test_runner.h"
 #include "text/utf8.h"
@@ -155,6 +157,106 @@ TEST(Editor, SavesAndOpensDocument) {
   EXPECT_TRUE(reopened.Open(error));
   EXPECT_EQ(reopened.Text(), std::string("장애 보고서"));
   std::filesystem::remove(std::filesystem::u8path(path));
+  std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
+}
+
+namespace {
+
+// 입력 기록 테스트용 문서 경로. 시작할 때 문서와 기록 파일을 지움.
+std::string FreshDocument(const std::string& name) {
+  const std::string path = TempPath(name);
+  std::filesystem::remove(std::filesystem::u8path(path));
+  std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
+  return path;
+}
+
+std::vector<terdoc::JournalRecord> JournalOf(const Editor& editor) {
+  std::vector<terdoc::JournalRecord> records;
+  EXPECT_TRUE(terdoc::ReadJournal(editor.JournalPath(), records) ==
+              terdoc::JournalReadResult::kOk);
+  return records;
+}
+
+bool Exists(const std::string& path) {
+  return std::filesystem::exists(std::filesystem::u8path(path));
+}
+
+}  // namespace
+
+TEST(Editor, WritesEveryChangeToJournal) {
+  const std::string path = FreshDocument("terdoc_journal_test.tdoc");
+  Editor editor(path);
+  std::string error;
+  EXPECT_TRUE(editor.Open(error));
+  EXPECT_TRUE(editor.journaling());
+  EXPECT_TRUE(JournalOf(editor).empty());  // 머리말만 있음
+
+  editor.HandleKey(Key::Ctrl('K'));  // 영문
+  Type(editor, "ab");
+  Press(editor, KeyType::kBackspace);
+  editor.HandleKey(Key::Ctrl('Z'));  // 되돌린 일도 기록함 (b를 다시 넣음)
+  const std::vector<terdoc::JournalRecord> records = JournalOf(editor);
+  EXPECT_EQ(records.size(), std::size_t{4});
+  EXPECT_TRUE(records[0].op == terdoc::JournalOp::kInsert);
+  EXPECT_EQ(records[0].value, std::uint32_t{'a'});
+  EXPECT_EQ(records[1].position, std::uint64_t{1});
+  EXPECT_TRUE(records[2].op == terdoc::JournalOp::kErase);
+  EXPECT_EQ(records[2].position, std::uint64_t{1});
+  EXPECT_EQ(records[2].value, std::uint32_t{1});
+  EXPECT_EQ(records[3].value, std::uint32_t{'b'});
+  EXPECT_EQ(records[3].sequence, std::uint32_t{3});
+
+  // 조합 중인 한글은 글자가 끝나야 기록함
+  editor.HandleKey(Key::Ctrl('K'));
+  Type(editor, "gks");
+  EXPECT_EQ(JournalOf(editor).size(), std::size_t{4});
+  Press(editor, KeyType::kRight);
+  EXPECT_EQ(JournalOf(editor).back().value, std::uint32_t{U'한'});
+
+  editor.HandleKey(Key::Ctrl('Q'));  // 저장하지 않았으므로 한 번 더 물음
+  EXPECT_TRUE(Exists(editor.JournalPath()));
+  EXPECT_FALSE(editor.HandleKey(Key::Ctrl('Q')));
+  EXPECT_FALSE(Exists(editor.JournalPath()));  // 정상 종료하면 지움
+}
+
+TEST(Editor, ClearsJournalAfterSave) {
+  const std::string path = FreshDocument("terdoc_journal_save.tdoc");
+  {
+    Editor editor(path);
+    std::string error;
+    EXPECT_TRUE(editor.Open(error));
+    editor.HandleKey(Key::Ctrl('K'));
+    Type(editor, "abc");
+    editor.HandleKey(Key::Ctrl('S'));
+    EXPECT_TRUE(JournalOf(editor).empty());  // 저장한 문서가 새 기준
+    Type(editor, "d");
+    const std::vector<terdoc::JournalRecord> records = JournalOf(editor);
+    EXPECT_EQ(records.size(), std::size_t{1});
+    EXPECT_EQ(records[0].position, std::uint64_t{3});
+    EXPECT_EQ(records[0].sequence, std::uint32_t{0});
+  }
+  std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
+  std::filesystem::remove(std::filesystem::u8path(path));
+}
+
+TEST(Editor, KeepsJournalLeftByCrash) {
+  const std::string path = FreshDocument("terdoc_journal_left.tdoc");
+  std::string error;
+  EXPECT_TRUE(terdoc::AppendJournal(path + ".journal",
+                                    terdoc::InsertRecords(0, U"남은 글", 0),
+                                    error));
+  {
+    Editor editor(path);
+    EXPECT_TRUE(editor.Open(error));
+    EXPECT_FALSE(editor.journaling());  // 남은 기록을 덮어쓰지 않음
+    EXPECT_TRUE(Contains(editor.message(), "지난 입력 기록"));
+    Type(editor, "a");
+    EXPECT_EQ(JournalOf(editor).size(), std::size_t{4});
+    editor.HandleKey(Key::Ctrl('Q'));
+    EXPECT_FALSE(editor.HandleKey(Key::Ctrl('Q')));
+    EXPECT_TRUE(Exists(editor.JournalPath()));  // 끝내도 지우지 않음
+  }
+  std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
 }
 
 TEST(Editor, RefusesOtherFileFormats) {

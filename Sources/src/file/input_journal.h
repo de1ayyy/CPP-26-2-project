@@ -18,6 +18,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -73,6 +74,37 @@ enum class JournalReadResult {
 // 거기서 멈추고, 그 앞까지 읽은 기록을 records에 넣음.
 JournalReadResult ReadJournal(const std::string& path,
                               std::vector<JournalRecord>& records);
+
+// 편집하는 동안 입력 기록 파일을 열어 두고 기록을 덧붙이는 클래스.
+// 덧붙일 때마다 운영체제 버퍼까지 비우고 디스크에 내려(fsync, Windows는
+// _commit) 프로그램이나 컴퓨터가 갑자기 꺼져도 써 둔 기록이 남게 함.
+class JournalWriter {
+ public:
+  JournalWriter() = default;
+  ~JournalWriter();
+  JournalWriter(const JournalWriter&) = delete;
+  JournalWriter& operator=(const JournalWriter&) = delete;
+
+  // path에 기록 파일을 새로 만들고(있으면 비움) 머리말을 씀.
+  // 실패하면 error에 이유를 적고 false를 반환함.
+  bool Start(const std::string& path, std::string& error);
+  // 기록을 덧붙이고 디스크에 내림. 일련번호는 이어지도록 여기서 붙임.
+  bool Append(std::vector<JournalRecord> records, std::string& error);
+  // 문서를 저장한 뒤 부름. 기록을 비우고 일련번호를 0부터 다시 셈.
+  bool Restart(std::string& error);
+  // 파일을 닫고 지움. 정상적으로 끝낼 때 부름.
+  void Discard();
+
+  bool is_open() const { return file_ != nullptr; }
+  std::uint32_t next_sequence() const { return next_sequence_; }
+
+ private:
+  void Close();
+
+  std::FILE* file_ = nullptr;
+  std::string path_;
+  std::uint32_t next_sequence_ = 0;
+};
 
 }  // namespace terdoc
 

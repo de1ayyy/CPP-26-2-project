@@ -4,6 +4,13 @@
 #include <fstream>
 #include <iterator>
 #include <system_error>
+#include <utility>
+
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace terdoc {
 namespace {
@@ -46,6 +53,25 @@ std::uint64_t GetUint64(const unsigned char* in) {
   std::uint64_t value = 0;
   for (int i = 7; i >= 0; --i) value = (value << 8) | in[i];
   return value;
+}
+
+// 쓰기용으로 파일을 새로 만듦. Windows는 한글 경로를 UTF-16으로 넘김.
+std::FILE* OpenForWriting(const std::filesystem::path& file) {
+#ifdef _WIN32
+  return _wfopen(file.c_str(), L"wb");
+#else
+  return std::fopen(file.c_str(), "wb");
+#endif
+}
+
+// C 라이브러리 버퍼와 운영체제 버퍼를 비워 디스크에 내림
+bool SyncToDisk(std::FILE* file) {
+  if (std::fflush(file) != 0) return false;
+#ifdef _WIN32
+  return _commit(_fileno(file)) == 0;
+#else
+  return fsync(fileno(file)) == 0;
+#endif
 }
 
 }  // namespace
@@ -164,6 +190,68 @@ JournalReadResult ReadJournal(const std::string& path,
   }
   return offset == bytes.size() ? JournalReadResult::kOk
                                 : JournalReadResult::kDamagedTail;
+}
+
+JournalWriter::~JournalWriter() { Close(); }
+
+void JournalWriter::Close() {
+  if (file_ != nullptr) std::fclose(file_);
+  file_ = nullptr;
+}
+
+bool JournalWriter::Start(const std::string& path, std::string& error) {
+  Close();
+  path_ = path;
+  next_sequence_ = 0;
+  file_ = OpenForWriting(PathOf(path));
+  if (file_ == nullptr) {
+    error = "입력 기록 파일을 만들 수 없음: " + path;
+    return false;
+  }
+  if (std::fwrite(kJournalHeader, 1, kJournalHeaderSize, file_) !=
+          kJournalHeaderSize ||
+      !SyncToDisk(file_)) {
+    error = "입력 기록 머리말을 쓸 수 없음: " + path;
+    Close();
+    return false;
+  }
+  return true;
+}
+
+bool JournalWriter::Append(std::vector<JournalRecord> records,
+                           std::string& error) {
+  if (file_ == nullptr) {
+    error = "입력 기록 파일이 열려 있지 않음";
+    return false;
+  }
+  if (records.empty()) return true;
+  std::string bytes;
+  bytes.reserve(records.size() * kJournalRecordSize);
+  for (JournalRecord& record : records) {
+    record.sequence = next_sequence_++;
+    const JournalBytes encoded = EncodeRecord(record);
+    bytes.append(reinterpret_cast<const char*>(encoded.data()),
+                 encoded.size());
+  }
+  if (std::fwrite(bytes.data(), 1, bytes.size(), file_) != bytes.size() ||
+      !SyncToDisk(file_)) {
+    error = "입력 기록을 쓰는 중 오류가 남: " + path_;
+    return false;
+  }
+  return true;
+}
+
+bool JournalWriter::Restart(std::string& error) {
+  const std::string path = path_;  // Start가 path_를 다시 채움
+  return Start(path, error);
+}
+
+void JournalWriter::Discard() {
+  const bool was_open = is_open();
+  Close();
+  if (!was_open || path_.empty()) return;
+  std::error_code ignored;
+  std::filesystem::remove(PathOf(path_), ignored);
 }
 
 }  // namespace terdoc
