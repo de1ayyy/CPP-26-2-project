@@ -1,0 +1,41 @@
+// 문서 안에서 글 찾기.
+// 문서 글(UTF-32)과 찾을 글을 받아 커서 다음이나 앞에서 찾은 위치를 돌려줌.
+// 끝까지 찾지 못하면 반대쪽 끝에서 다시 찾음(한 바퀴 돌기).
+
+#ifndef TERDOC_EDIT_TEXT_SEARCH_H_
+#define TERDOC_EDIT_TEXT_SEARCH_H_
+
+#include <cstddef>
+#include <optional>
+#include <string>
+
+namespace terdoc {
+
+struct SearchHit {
+  std::size_t position = 0;  // 찾은 글의 첫 글자 위치
+  bool wrapped = false;      // 문서 끝(또는 처음)을 지나 다시 찾았으면 true
+};
+
+// from 위치부터 뒤쪽으로 찾음. 없으면 문서 처음부터 from 앞까지 다시 찾음.
+// 찾을 글이 비었거나 문서에 없으면 빈 값을 돌려줌.
+std::optional<SearchHit> FindNext(const std::u32string& text,
+                                  const std::u32string& query,
+                                  std::size_t from);
+
+// before 위치보다 앞에서 시작하는 것 중 가장 가까운 것을 찾음.
+// 없으면 문서 끝 쪽에서 다시 찾음.
+std::optional<SearchHit> FindPrevious(const std::u32string& text,
+                                      const std::u32string& query,
+                                      std::size_t before);
+
+// 찾을 글이 문서에 나오는 횟수(겹치는 것도 셈)
+std::size_t CountMatches(const std::u32string& text,
+                         const std::u32string& query);
+
+// position에서 시작하는 것이 몇 번째인지 (1부터 셈). 없으면 0
+std::size_t MatchIndex(const std::u32string& text,
+                       const std::u32string& query, std::size_t position);
+
+}  // namespace terdoc
+
+#endif  // TERDOC_EDIT_TEXT_SEARCH_H_

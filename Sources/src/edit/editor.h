@@ -50,12 +50,18 @@ class Editor {
   // 블록으로 선택한 글 (UTF-8). 선택하지 않았으면 빈 문자열
   std::string SelectedText() const;
   bool hangul_mode() const { return hangul_mode_; }
+  // Ctrl+F로 연 찾기 입력 중이면 true
+  bool searching() const { return searching_; }
   bool modified() const { return modified_; }
   const std::string& message() const { return message_; }
 
  private:
   // 키 하나에 맞는 일을 함. 끝내야 하면 false
   bool Dispatch(const Key& key);
+  // 찾기 입력 중에 누른 키를 처리함
+  void DispatchSearch(const Key& key);
+  // 찾을 글(query_)을 커서 다음(forward) 또는 앞에서 찾아 블록으로 선택함
+  void Find(bool forward);
   void StartJournal();
   // 버퍼에 모인 변경을 입력 기록에 덧붙임
   void FlushJournal();
@@ -87,6 +93,9 @@ class Editor {
   std::optional<std::size_t> anchor_;
   bool block_mode_ = false;  // Ctrl+B로 켬. Shift 없이 움직여도 선택을 넓힘
   std::u32string clipboard_;  // 복사하거나 잘라낸 글 (프로그램 안에서만 씀)
+  bool searching_ = false;
+  std::u32string query_;  // 찾을 글. 다음에 Ctrl+F를 누르면 그대로 보여 줌
+  HangulComposer query_composer_;  // 찾을 글을 입력할 때 쓰는 한글 조합기
   bool hangul_mode_ = true;  // true면 영문 키를 두벌식 한글로 조합함
   bool modified_ = false;
   bool quit_pending_ = false;  // 저장하지 않고 끝내려 할 때 한 번 더 묻기 위함

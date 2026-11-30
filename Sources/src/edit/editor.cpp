@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "edit/cursor_motion.h"
+#include "edit/text_search.h"
 #include "file/document_file.h"
 #include "text/utf8.h"
 
@@ -13,7 +14,9 @@ namespace terdoc {
 namespace {
 
 constexpr char kHelp[] =
-    "Ctrl+S 저장 | Ctrl+K 한/영 | Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
+    "Ctrl+S 저장 | Ctrl+F 찾기 | Ctrl+K 한/영 | Ctrl+Z 되돌리기 | "
+    "Ctrl+Q 끝내기";
+constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
 
 bool IsMovement(KeyType type) {
@@ -168,6 +171,10 @@ bool Editor::Dispatch(const Key& key) {
   const bool asked_to_quit = quit_pending_;
   quit_pending_ = false;
   message_.clear();
+  if (searching_) {
+    DispatchSearch(key);
+    return true;
+  }
   // 위아래로 이어서 움직일 때만 처음 칸을 기억함
   const bool vertical = key.type == KeyType::kUp ||
                         key.type == KeyType::kDown ||
@@ -212,6 +219,11 @@ bool Editor::Dispatch(const Key& key) {
         return false;
       }
       if (key.ch == 'S') Save();
+      if (key.ch == 'F') {  // 찾기 입력 열기. 지난번에 찾은 글을 보여 줌
+        searching_ = true;
+        message_ = "찾기: " + ToUtf8(query_) + " | " + kSearchHelp;
+      }
+      if (key.ch == 'G') Find(true);  // 지난번에 찾은 글을 다음에서 찾음
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
       if (key.ch == 'C' || key.ch == 'X') Copy(key.ch == 'X');
       if (key.ch == 'V') Paste();
@@ -311,6 +323,83 @@ bool Editor::Dispatch(const Key& key) {
     message_ = "블록 모드: 방향키로 선택함 | Esc 취소";
   }
   return true;
+}
+
+void Editor::DispatchSearch(const Key& key) {
+  goal_column_ = -1;
+  std::vector<CodePoint> done;
+  const bool is_char = key.type == KeyType::kChar;
+  const CodePoint jamo = is_char && hangul_mode_ ? DubeolsikJamo(key.ch) : 0;
+  if (jamo == 0 && key.type != KeyType::kBackspace) {
+    query_composer_.Commit(done);  // 조합 중이던 글자를 찾을 글에 넣음
+  }
+  if (jamo != 0) query_composer_.Input(jamo, done);
+  query_.append(done.begin(), done.end());
+
+  switch (key.type) {
+    case KeyType::kChar:
+      if (jamo == 0) query_.push_back(key.ch);
+      break;
+    case KeyType::kBackspace:
+      if (!query_composer_.Backspace() && !query_.empty()) query_.pop_back();
+      break;
+    case KeyType::kEnter:
+    case KeyType::kDown:
+      Find(true);
+      break;
+    case KeyType::kUp:
+      Find(false);
+      break;
+    case KeyType::kEscape:
+      searching_ = false;  // 찾은 글은 블록으로 선택한 채 둠
+      break;
+    case KeyType::kCtrl:
+      if (key.ch == 'F') searching_ = false;
+      if (key.ch == 'G') Find(true);
+      if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
+      break;
+    default:
+      break;  // 찾기 입력 중에는 다른 키로 문서를 바꾸지 않음
+  }
+
+  if (!searching_) {
+    if (message_.empty()) message_ = "찾기 끝";
+    return;
+  }
+  std::string query = ToUtf8(query_);
+  const CodePoint composing = query_composer_.Composing();
+  if (composing != 0) AppendUtf8(composing, query);
+  message_ = "찾기: " + query + " | " +
+             (message_.empty() ? std::string(kSearchHelp) : message_);
+}
+
+void Editor::Find(bool forward) {
+  if (query_.empty()) {
+    message_ = "찾을 글이 없음. Ctrl+F로 입력함";
+    return;
+  }
+  const std::u32string text = buffer_.Text();
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  // 이전 찾기는 지금 선택한 글(앞서 찾은 글)의 앞에서부터 찾음
+  const std::size_t before = Selection(begin, end) ? begin : cursor_;
+  const std::optional<SearchHit> hit = forward
+                                           ? FindNext(text, query_, cursor_)
+                                           : FindPrevious(text, query_, before);
+  if (!hit) {
+    message_ = "찾지 못함";
+    return;
+  }
+  history_.Seal();  // 찾아서 옮긴 뒤 입력한 글은 따로 되돌림
+  block_mode_ = false;
+  anchor_ = hit->position;
+  cursor_ = hit->position + query_.size();
+  message_ = std::to_string(CountMatches(text, query_)) + "개 중 " +
+             std::to_string(MatchIndex(text, query_, hit->position)) +
+             "번째";
+  if (hit->wrapped) {
+    message_ += forward ? " (처음부터 다시 찾음)" : " (끝에서부터 다시 찾음)";
+  }
 }
 
 bool Editor::Selection(std::size_t& begin, std::size_t& end) const {

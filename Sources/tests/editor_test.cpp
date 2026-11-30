@@ -404,3 +404,61 @@ TEST(Editor, UndoesCutPasteAndBackspace) {
   editor.HandleKey(Key::Ctrl('Z'));
   EXPECT_EQ(editor.Text(), std::string("123 456"));
 }
+
+TEST(Editor, FindsNextAndPreviousWithHangulQuery) {
+  Editor editor("문서.tdoc");
+  Type(editor, "wkddo qhrhtj wkddo dnjsdls");  // 장애 보고서 장애 원인
+  editor.HandleKey(Key::CtrlOf(KeyType::kHome));
+  EXPECT_EQ(editor.Text(), std::string("장애 보고서 장애 원인"));
+
+  editor.HandleKey(Key::Ctrl('F'));
+  EXPECT_TRUE(editor.searching());
+  Type(editor, "wkddo");  // 찾기 입력에서도 두벌식으로 조합함
+  EXPECT_TRUE(Contains(editor.message(), "찾기: 장애"));
+  EXPECT_EQ(editor.Text(), std::string("장애 보고서 장애 원인"));  // 문서는 그대로
+
+  Press(editor, KeyType::kEnter);
+  EXPECT_EQ(editor.SelectedText(), std::string("장애"));
+  EXPECT_TRUE(Contains(editor.message(), "2개 중 1번째"));
+  Press(editor, KeyType::kEnter);
+  EXPECT_TRUE(Contains(editor.message(), "2개 중 2번째"));
+  Press(editor, KeyType::kEnter);  // 끝을 지나 처음으로
+  EXPECT_TRUE(Contains(editor.message(), "2개 중 1번째"));
+  EXPECT_TRUE(Contains(editor.message(), "처음부터 다시 찾음"));
+  Press(editor, KeyType::kUp);  // 이전: 처음보다 앞은 없으므로 끝 쪽
+  EXPECT_TRUE(Contains(editor.message(), "2개 중 2번째"));
+  EXPECT_TRUE(Contains(editor.message(), "끝에서부터 다시 찾음"));
+
+  Press(editor, KeyType::kEscape);
+  EXPECT_FALSE(editor.searching());
+  EXPECT_EQ(editor.SelectedText(), std::string("장애"));  // 찾은 글은 선택한 채
+  EXPECT_EQ(editor.Text(), std::string("장애 보고서 장애 원인"));
+}
+
+TEST(Editor, FindsAgainAndReportsMissingText) {
+  Editor editor("문서.tdoc");
+  editor.HandleKey(Key::Ctrl('K'));  // 영문
+  Type(editor, "abc abc");
+  editor.HandleKey(Key::Ctrl('G'));
+  EXPECT_TRUE(Contains(editor.message(), "찾을 글이 없음"));
+
+  editor.HandleKey(Key::Ctrl('F'));
+  Type(editor, "abd");
+  Press(editor, KeyType::kBackspace);  // 찾을 글에서 한 글자 지움
+  Type(editor, "x");
+  Press(editor, KeyType::kEnter);
+  EXPECT_TRUE(Contains(editor.message(), "찾지 못함"));
+  EXPECT_TRUE(Contains(editor.message(), "찾기: abx"));
+  Press(editor, KeyType::kBackspace);
+  Press(editor, KeyType::kBackspace);
+  Type(editor, "bc");
+  Press(editor, KeyType::kEnter);  // 커서가 문서 끝이라 처음부터
+  EXPECT_TRUE(Contains(editor.message(), "2개 중 1번째"));
+  editor.HandleKey(Key::Ctrl('F'));  // 다시 눌러도 닫힘
+  EXPECT_FALSE(editor.searching());
+
+  editor.HandleKey(Key::Ctrl('G'));  // 지난번 찾을 글로 다음 찾기
+  EXPECT_TRUE(Contains(editor.message(), "2개 중 2번째"));
+  EXPECT_EQ(editor.SelectedText(), std::string("abc"));
+  EXPECT_EQ(editor.Text(), std::string("abc abc"));
+}
