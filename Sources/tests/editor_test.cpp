@@ -152,10 +152,12 @@ TEST(Editor, SavesAndOpensDocument) {
     EXPECT_FALSE(editor.modified());
     EXPECT_TRUE(Contains(editor.message(), "저장함"));
   }
-  Editor reopened(path);
-  std::string error;
-  EXPECT_TRUE(reopened.Open(error));
-  EXPECT_EQ(reopened.Text(), std::string("장애 보고서"));
+  {
+    Editor reopened(path);
+    std::string error;
+    EXPECT_TRUE(reopened.Open(error));
+    EXPECT_EQ(reopened.Text(), std::string("장애 보고서"));
+  }  // Windows는 열린 파일을 지울 수 없으므로 편집기를 먼저 닫음
   std::filesystem::remove(std::filesystem::u8path(path));
   std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
 }
