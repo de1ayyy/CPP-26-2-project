@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
+#include <system_error>
 #include <utility>
 
 #include "edit/cursor_motion.h"
+#include "edit/journal_replay.h"
 #include "edit/text_search.h"
 #include "file/document_file.h"
 #include "text/utf8.h"
@@ -123,18 +126,49 @@ bool Editor::Open(std::string& error) {
 }
 
 void Editor::StartJournal() {
-  // 지난번에 끝내지 못하고 남은 기록은 복구에 쓰므로 덮어쓰지 않음
   std::vector<JournalRecord> left;
   const JournalReadResult found = ReadJournal(JournalPath(), left);
   if (found == JournalReadResult::kNotJournal ||
-      found == JournalReadResult::kReadError || !left.empty()) {
-    message_ = "지난 입력 기록이 남아 있어 이번에는 기록하지 않음: " +
+      found == JournalReadResult::kReadError) {
+    // 터독터독 기록이 아닌 파일은 지우지 않고 그대로 둠
+    message_ = "입력 기록 파일을 읽을 수 없어 이번에는 기록하지 않음: " +
                FileName(JournalPath());
     return;
   }
   std::string error;
-  if (!journal_.Start(JournalPath(), error)) {
-    message_ = "입력 기록 없이 편집함. " + error;
+  if (left.empty() && found != JournalReadResult::kDamagedTail) {
+    if (!journal_.Start(JournalPath(), error)) {
+      message_ = "입력 기록 없이 편집함. " + error;
+      return;
+    }
+    buffer_.set_record_changes(true);
+    return;
+  }
+
+  // 지난번에 끝내지 못하고 남은 기록: 문서에 다시 적용해 복구함
+  const ReplayResult replay = ReplayJournal(left, buffer_);
+  if (replay.applied < left.size()) {
+    // 문서와 맞지 않는 기록이 있음. 잘라 내기 전에 원래 기록을 남겨 둠
+    std::error_code ignored;
+    std::filesystem::copy_file(
+        std::filesystem::u8path(JournalPath()),
+        std::filesystem::u8path(JournalPath() + ".bak"),
+        std::filesystem::copy_options::overwrite_existing, ignored);
+  }
+  if (replay.applied > 0) {
+    modified_ = true;
+    cursor_ = std::min(replay.cursor, buffer_.Length());
+  }
+  message_ = "강제 종료 전 입력 " + std::to_string(replay.applied) +
+             "개를 복구함. Ctrl+S로 저장함";
+  if (replay.applied < left.size()) {
+    message_ += " | 문서와 맞지 않는 기록은 .bak에 남김";
+  } else if (found == JournalReadResult::kDamagedTail) {
+    message_ += " | 끝부분의 깨진 기록은 버림";
+  }
+  // 복구한 기록까지만 남기고 그 뒤에 이어 씀. 저장 전에 다시 꺼져도 복구됨
+  if (!journal_.Resume(JournalPath(), replay.applied, error)) {
+    message_ += " | 입력 기록 없이 편집함. " + error;
     return;
   }
   buffer_.set_record_changes(true);

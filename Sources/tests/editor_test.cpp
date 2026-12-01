@@ -1,6 +1,7 @@
 // 편집 화면의 키 처리와 화면 그리기를 확인함.
 
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -241,23 +242,79 @@ TEST(Editor, ClearsJournalAfterSave) {
   std::filesystem::remove(std::filesystem::u8path(path));
 }
 
-TEST(Editor, KeepsJournalLeftByCrash) {
+TEST(Editor, RecoversJournalLeftByCrash) {
   const std::string path = FreshDocument("terdoc_journal_left.tdoc");
   std::string error;
+  EXPECT_TRUE(terdoc::SaveDocument(path, U"보고서", error));
+  {  // 저장 뒤 입력하다가 강제 종료된 것처럼 기록 파일만 남김
+    std::vector<terdoc::JournalRecord> left =
+        terdoc::InsertRecords(0, U"장애 ", 0);
+    terdoc::JournalRecord erase;
+    erase.op = terdoc::JournalOp::kErase;
+    erase.position = 2;
+    erase.value = 1;
+    erase.sequence = 3;
+    left.push_back(erase);  // 공백 지움
+    EXPECT_TRUE(terdoc::AppendJournal(path + ".journal", left, error));
+  }
+  {
+    Editor editor(path);
+    EXPECT_TRUE(editor.Open(error));
+    EXPECT_EQ(editor.Text(), std::string("장애보고서"));
+    EXPECT_TRUE(editor.modified());
+    EXPECT_TRUE(Contains(editor.message(), "입력 4개를 복구함"));
+    EXPECT_TRUE(editor.journaling());  // 남은 기록에 이어서 씀
+    Type(editor, "Q");  // 커서는 마지막으로 바꾼 곳 (장애 뒤)
+    EXPECT_EQ(editor.Text(), std::string("장애ㅃ보고서"));
+    Press(editor, KeyType::kRight);  // 조합을 끝내 기록에 넣음
+    EXPECT_EQ(JournalOf(editor).size(), std::size_t{5});
+  }  // 저장하지 않고 다시 꺼짐
+  {
+    Editor editor(path);
+    EXPECT_TRUE(editor.Open(error));  // 복구한 내용과 이어 쓴 내용 모두 복구
+    EXPECT_EQ(editor.Text(), std::string("장애ㅃ보고서"));
+    editor.HandleKey(Key::Ctrl('S'));
+    EXPECT_TRUE(JournalOf(editor).empty());
+    EXPECT_FALSE(editor.HandleKey(Key::Ctrl('Q')));
+  }
+  std::u32string saved;
+  EXPECT_TRUE(terdoc::LoadDocument(path, saved) == terdoc::LoadResult::kOk);
+  EXPECT_TRUE(saved == U"장애ㅃ보고서");
+  EXPECT_FALSE(Exists(path + ".journal"));
+  std::filesystem::remove(std::filesystem::u8path(path));
+}
+
+TEST(Editor, KeepsUnmatchedJournalAsBackup) {
+  const std::string path = FreshDocument("terdoc_journal_bad.tdoc");
+  std::string error;
+  // 새 문서인데 기록은 10번째 글자 뒤에 넣으라고 함 (맞지 않음)
   EXPECT_TRUE(terdoc::AppendJournal(path + ".journal",
-                                    terdoc::InsertRecords(0, U"남은 글", 0),
+                                    terdoc::InsertRecords(10, U"a", 0),
                                     error));
   {
     Editor editor(path);
     EXPECT_TRUE(editor.Open(error));
-    EXPECT_FALSE(editor.journaling());  // 남은 기록을 덮어쓰지 않음
-    EXPECT_TRUE(Contains(editor.message(), "지난 입력 기록"));
-    Type(editor, "a");
-    EXPECT_EQ(JournalOf(editor).size(), std::size_t{4});
-    editor.HandleKey(Key::Ctrl('Q'));
+    EXPECT_EQ(editor.Text(), std::string(""));
+    EXPECT_TRUE(Contains(editor.message(), ".bak"));
+    EXPECT_TRUE(Exists(path + ".journal.bak"));
+    EXPECT_TRUE(JournalOf(editor).empty());  // 맞지 않는 기록은 잘라 냄
     EXPECT_FALSE(editor.HandleKey(Key::Ctrl('Q')));
-    EXPECT_TRUE(Exists(editor.JournalPath()));  // 끝내도 지우지 않음
   }
+  std::filesystem::remove(std::filesystem::u8path(path + ".journal.bak"));
+
+  // 터독터독 기록이 아닌 파일은 건드리지 않음
+  {
+    std::ofstream other(std::filesystem::u8path(path + ".journal"));
+    other << "not a journal";
+  }
+  {
+    Editor editor(path);
+    EXPECT_TRUE(editor.Open(error));
+    EXPECT_FALSE(editor.journaling());
+    EXPECT_TRUE(Contains(editor.message(), "이번에는 기록하지 않음"));
+    editor.HandleKey(Key::Ctrl('Q'));
+  }
+  EXPECT_TRUE(Exists(path + ".journal"));
   std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
 }
 

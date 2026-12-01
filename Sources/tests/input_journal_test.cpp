@@ -221,3 +221,27 @@ TEST(JournalWriter, ReportsUnwritablePath) {
   EXPECT_FALSE(error.empty());
   EXPECT_FALSE(writer.is_open());
 }
+
+TEST(JournalWriter, ResumesAfterKeptRecords) {
+  TempDir dir;
+  const std::string path = dir.File("d.journal");
+  std::string error;
+  EXPECT_TRUE(AppendJournal(path, InsertRecords(0, U"가나다", 0), error));
+  {
+    std::ofstream torn(std::filesystem::u8path(path),
+                       std::ios::binary | std::ios::app);
+    torn << "torn";  // 쓰다 끊긴 기록
+  }
+  terdoc::JournalWriter writer;
+  EXPECT_TRUE(writer.Resume(path, 2, error));  // 앞의 두 기록만 남김
+  EXPECT_EQ(writer.next_sequence(), std::uint32_t{2});
+  EXPECT_EQ(SizeOf(path), std::uintmax_t{8 + 2 * 24});
+  EXPECT_TRUE(writer.Append(InsertRecords(2, U"라", 0), error));
+  std::vector<JournalRecord> read;
+  EXPECT_TRUE(ReadJournal(path, read) == JournalReadResult::kOk);
+  EXPECT_EQ(read.size(), std::size_t{3});
+  EXPECT_EQ(read[2].value, std::uint32_t{U'라'});
+  EXPECT_EQ(read[2].sequence, std::uint32_t{2});
+  writer.Discard();
+  EXPECT_FALSE(writer.Resume(dir.File("없는폴더/e.journal"), 0, error));
+}

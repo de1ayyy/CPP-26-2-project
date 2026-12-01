@@ -88,6 +88,9 @@ class JournalWriter {
   // path에 기록 파일을 새로 만들고(있으면 비움) 머리말을 씀.
   // 실패하면 error에 이유를 적고 false를 반환함.
   bool Start(const std::string& path, std::string& error);
+  // 강제 종료 뒤 남은 기록 파일을 이어서 씀. 앞의 kept개 기록만 남기고
+  // 뒤쪽(깨졌거나 복구하지 못한 기록)은 잘라 냄. 일련번호는 kept부터 셈.
+  bool Resume(const std::string& path, std::size_t kept, std::string& error);
   // 기록을 덧붙이고 디스크에 내림. 일련번호는 이어지도록 여기서 붙임.
   bool Append(std::vector<JournalRecord> records, std::string& error);
   // 문서를 저장한 뒤 부름. 기록을 비우고 일련번호를 0부터 다시 셈.

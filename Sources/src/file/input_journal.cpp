@@ -64,6 +64,14 @@ std::FILE* OpenForWriting(const std::filesystem::path& file) {
 #endif
 }
 
+std::FILE* OpenForAppending(const std::filesystem::path& file) {
+#ifdef _WIN32
+  return _wfopen(file.c_str(), L"ab");
+#else
+  return std::fopen(file.c_str(), "ab");
+#endif
+}
+
 // C 라이브러리 버퍼와 운영체제 버퍼를 비워 디스크에 내림
 bool SyncToDisk(std::FILE* file) {
   if (std::fflush(file) != 0) return false;
@@ -212,6 +220,23 @@ bool JournalWriter::Start(const std::string& path, std::string& error) {
           kJournalHeaderSize ||
       !SyncToDisk(file_)) {
     error = "입력 기록 머리말을 쓸 수 없음: " + path;
+    Close();
+    return false;
+  }
+  return true;
+}
+
+bool JournalWriter::Resume(const std::string& path, std::size_t kept,
+                           std::string& error) {
+  Close();
+  path_ = path;
+  next_sequence_ = static_cast<std::uint32_t>(kept);
+  std::error_code failed;
+  std::filesystem::resize_file(
+      PathOf(path), kJournalHeaderSize + kept * kJournalRecordSize, failed);
+  if (!failed) file_ = OpenForAppending(PathOf(path));
+  if (file_ == nullptr || !SyncToDisk(file_)) {
+    error = "입력 기록 파일을 이어 쓸 수 없음: " + path;
     Close();
     return false;
   }
