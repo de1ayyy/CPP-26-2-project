@@ -58,6 +58,29 @@ class EraseCommand : public EditCommand {
   std::size_t cursor_;
 };
 
+// 같은 글(from)이 있는 여러 위치를 다른 글(to)로 바꾸는 명령.
+// 하나만 바꾸기와 모두 바꾸기에 함께 쓰며, 몇 곳을 바꿔도 한 단계로 되돌림.
+class ReplaceCommand : public EditCommand {
+ public:
+  // positions는 바꾸기 전 문서에서 from이 시작하는 위치.
+  // 작은 것부터 차례로 두고 서로 겹치지 않아야 함.
+  ReplaceCommand(std::vector<std::size_t> positions, std::u32string from,
+                 std::u32string to);
+
+  // 커서는 마지막으로 바꾼 글 바로 뒤로 감
+  std::size_t Apply(PieceTable& buffer) const override;
+  // 커서는 처음 바꾼 자리로 감
+  std::size_t Undo(PieceTable& buffer) const override;
+  bool Merge(const EditCommand& next) override;
+
+  std::size_t count() const { return positions_.size(); }
+
+ private:
+  std::vector<std::size_t> positions_;
+  std::u32string from_;
+  std::u32string to_;
+};
+
 // 실행한 명령과 되돌린 명령을 쌓아 두는 기록
 class UndoHistory {
  public:

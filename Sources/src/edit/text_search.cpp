@@ -53,4 +53,15 @@ std::size_t MatchIndex(const std::u32string& text,
   return CountMatches(text.substr(0, position + query.size()), query);
 }
 
+std::vector<std::size_t> FindAll(const std::u32string& text,
+                                 const std::u32string& query) {
+  std::vector<std::size_t> positions;
+  if (query.empty()) return positions;
+  for (std::size_t found = text.find(query); found != std::u32string::npos;
+       found = text.find(query, found + query.size())) {
+    positions.push_back(found);
+  }
+  return positions;
+}
+
 }  // namespace terdoc

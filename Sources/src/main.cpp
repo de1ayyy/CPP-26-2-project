@@ -34,8 +34,8 @@ void PrintUsage() {
             << "  terdoc [문서.tdoc]  문서를 열어 편집함 (없으면 새로 만듦)\n"
             << "  terdoc --keys      키 확인 모드 (Ctrl+Q로 종료)\n"
             << "  terdoc --version   버전 출력\n"
-            << "편집 키: Ctrl+S 저장, Ctrl+F 찾기, Ctrl+K 한/영 전환, "
-               "Ctrl+Q 끝내기\n";
+            << "편집 키: Ctrl+S 저장, Ctrl+F 찾기, Ctrl+R 바꾸기, "
+               "Ctrl+K 한/영 전환, Ctrl+Q 끝내기\n";
 }
 
 // 누른 키를 한 줄로 설명함. 글자는 코드 포인트와 화면 폭도 함께 보여 줌.

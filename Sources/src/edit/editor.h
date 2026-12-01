@@ -50,8 +50,10 @@ class Editor {
   // 블록으로 선택한 글 (UTF-8). 선택하지 않았으면 빈 문자열
   std::string SelectedText() const;
   bool hangul_mode() const { return hangul_mode_; }
-  // Ctrl+F로 연 찾기 입력 중이면 true
+  // Ctrl+F로 연 찾기 입력 중이면 true (바꾸기 입력도 포함)
   bool searching() const { return searching_; }
+  // Ctrl+R로 연 바꾸기 입력 중이면 true
+  bool replacing() const { return replacing_; }
   bool modified() const { return modified_; }
   const std::string& message() const { return message_; }
 
@@ -62,6 +64,12 @@ class Editor {
   void DispatchSearch(const Key& key);
   // 찾을 글(query_)을 커서 다음(forward) 또는 앞에서 찾아 블록으로 선택함
   void Find(bool forward);
+  // 선택한 글이 찾을 글이면 바꿀 글로 바꾸고 다음을 찾음. 아니면 찾기만 함
+  void ReplaceCurrent();
+  // 문서에 있는 찾을 글을 모두 바꿈. 한 번의 되돌리기로 모두 되돌림
+  void ReplaceAll();
+  // 찾기·바꾸기 입력을 상태 표시줄 안내로 만듦
+  std::string SearchPrompt() const;
   void StartJournal();
   // 버퍼에 모인 변경을 입력 기록에 덧붙임
   void FlushJournal();
@@ -95,7 +103,11 @@ class Editor {
   std::u32string clipboard_;  // 복사하거나 잘라낸 글 (프로그램 안에서만 씀)
   bool searching_ = false;
   std::u32string query_;  // 찾을 글. 다음에 Ctrl+F를 누르면 그대로 보여 줌
-  HangulComposer query_composer_;  // 찾을 글을 입력할 때 쓰는 한글 조합기
+  bool replacing_ = false;
+  std::u32string replacement_;  // 바꿀 글
+  bool editing_replacement_ = false;  // true면 입력한 글이 바꿀 글에 들어감
+  // 찾을 글과 바꿀 글을 입력할 때 쓰는 한글 조합기
+  HangulComposer query_composer_;
   bool hangul_mode_ = true;  // true면 영문 키를 두벌식 한글로 조합함
   bool modified_ = false;
   bool quit_pending_ = false;  // 저장하지 않고 끝내려 할 때 한 번 더 묻기 위함

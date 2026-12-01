@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "edit/edit_command.h"
 #include "edit/piece_table.h"
@@ -11,6 +12,7 @@
 using terdoc::EraseCommand;
 using terdoc::InsertCommand;
 using terdoc::PieceTable;
+using terdoc::ReplaceCommand;
 using terdoc::UndoHistory;
 
 namespace {
@@ -104,4 +106,37 @@ TEST(EditCommand, KeepsLimitedNumberOfSteps) {
   while (history.Undo(buffer, cursor)) {
   }
   EXPECT_EQ(buffer.Length(), std::size_t{5});  // 가장 오래된 5단계는 남음
+}
+
+TEST(EditCommand, ReplacesManyPlacesAsOneStep) {
+  PieceTable buffer(U"disk full, disk slow, disk");
+  UndoHistory history;
+  // 짧은 글을 긴 글로: 뒤쪽 위치가 밀려도 맞게 바꿈
+  std::size_t cursor = history.Execute(
+      std::make_unique<ReplaceCommand>(std::vector<std::size_t>{0, 11, 22},
+                                       U"disk", U"디스크 장치"),
+      buffer);
+  EXPECT_TRUE(buffer.Text() == U"디스크 장치 full, 디스크 장치 slow, 디스크 장치");
+  EXPECT_EQ(cursor, buffer.Length());  // 마지막으로 바꾼 글 뒤
+  EXPECT_EQ(history.UndoCount(), std::size_t{1});
+  EXPECT_TRUE(history.Undo(buffer, cursor));
+  EXPECT_TRUE(buffer.Text() == U"disk full, disk slow, disk");
+  EXPECT_EQ(cursor, std::size_t{0});
+  EXPECT_TRUE(history.Redo(buffer, cursor));
+  EXPECT_TRUE(buffer.Text() == U"디스크 장치 full, 디스크 장치 slow, 디스크 장치");
+}
+
+TEST(EditCommand, ReplacesWithShorterOrEmptyText) {
+  PieceTable buffer(U"장애-장애-끝");
+  ReplaceCommand shorter({0, 3}, U"장애", U"X");
+  EXPECT_EQ(shorter.Apply(buffer), std::size_t{3});  // "X-X" 뒤
+  EXPECT_TRUE(buffer.Text() == U"X-X-끝");
+  EXPECT_EQ(shorter.Undo(buffer), std::size_t{0});
+  EXPECT_TRUE(buffer.Text() == U"장애-장애-끝");
+
+  ReplaceCommand erase({0, 3}, U"장애", U"");  // 바꿀 글이 비면 지우기
+  EXPECT_EQ(erase.Apply(buffer), std::size_t{1});
+  EXPECT_TRUE(buffer.Text() == U"--끝");
+  erase.Undo(buffer);
+  EXPECT_TRUE(buffer.Text() == U"장애-장애-끝");
 }

@@ -14,9 +14,11 @@ namespace terdoc {
 namespace {
 
 constexpr char kHelp[] =
-    "Ctrl+S 저장 | Ctrl+F 찾기 | Ctrl+K 한/영 | Ctrl+Z 되돌리기 | "
-    "Ctrl+Q 끝내기";
+    "Ctrl+S 저장 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | Ctrl+K 한/영 | "
+    "Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
+constexpr char kReplaceHelp[] =
+    "Tab 칸 바꿈 | Enter 바꾸고 다음 | Ctrl+A 모두 | Esc 끝";
 constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
 
 bool IsMovement(KeyType type) {
@@ -219,9 +221,13 @@ bool Editor::Dispatch(const Key& key) {
         return false;
       }
       if (key.ch == 'S') Save();
-      if (key.ch == 'F') {  // 찾기 입력 열기. 지난번에 찾은 글을 보여 줌
+      if (key.ch == 'F' || key.ch == 'R') {
+        // 찾기(바꾸기) 입력 열기. 지난번에 입력한 글을 보여 줌
         searching_ = true;
-        message_ = "찾기: " + ToUtf8(query_) + " | " + kSearchHelp;
+        replacing_ = key.ch == 'R';
+        // 찾을 글이 이미 있으면 바꿀 글부터 입력함
+        editing_replacement_ = replacing_ && !query_.empty();
+        message_ = SearchPrompt();
       }
       if (key.ch == 'G') Find(true);  // 지난번에 찾은 글을 다음에서 찾음
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
@@ -327,23 +333,33 @@ bool Editor::Dispatch(const Key& key) {
 
 void Editor::DispatchSearch(const Key& key) {
   goal_column_ = -1;
+  std::u32string& field = editing_replacement_ ? replacement_ : query_;
   std::vector<CodePoint> done;
   const bool is_char = key.type == KeyType::kChar;
   const CodePoint jamo = is_char && hangul_mode_ ? DubeolsikJamo(key.ch) : 0;
   if (jamo == 0 && key.type != KeyType::kBackspace) {
-    query_composer_.Commit(done);  // 조합 중이던 글자를 찾을 글에 넣음
+    query_composer_.Commit(done);  // 조합 중이던 글자를 입력 칸에 넣음
   }
   if (jamo != 0) query_composer_.Input(jamo, done);
-  query_.append(done.begin(), done.end());
+  field.append(done.begin(), done.end());
 
   switch (key.type) {
     case KeyType::kChar:
-      if (jamo == 0) query_.push_back(key.ch);
+      if (jamo == 0) field.push_back(key.ch);
       break;
     case KeyType::kBackspace:
-      if (!query_composer_.Backspace() && !query_.empty()) query_.pop_back();
+      if (!query_composer_.Backspace() && !field.empty()) field.pop_back();
+      break;
+    case KeyType::kTab:  // 바꾸기에서 찾을 글과 바꿀 글 칸을 오감
+      if (replacing_) editing_replacement_ = !editing_replacement_;
       break;
     case KeyType::kEnter:
+      if (replacing_) {
+        ReplaceCurrent();
+      } else {
+        Find(true);
+      }
+      break;
     case KeyType::kDown:
       Find(true);
       break;
@@ -354,8 +370,9 @@ void Editor::DispatchSearch(const Key& key) {
       searching_ = false;  // 찾은 글은 블록으로 선택한 채 둠
       break;
     case KeyType::kCtrl:
-      if (key.ch == 'F') searching_ = false;
+      if (key.ch == 'F' || key.ch == 'R') searching_ = false;
       if (key.ch == 'G') Find(true);
+      if (key.ch == 'A' && replacing_) ReplaceAll();
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
       break;
     default:
@@ -363,14 +380,77 @@ void Editor::DispatchSearch(const Key& key) {
   }
 
   if (!searching_) {
+    replacing_ = false;
+    editing_replacement_ = false;
     if (message_.empty()) message_ = "찾기 끝";
     return;
   }
+  message_ = SearchPrompt();
+}
+
+std::string Editor::SearchPrompt() const {
+  // 입력 중인 칸에는 조합 중인 글자를 붙여 보여 줌
   std::string query = ToUtf8(query_);
+  std::string replacement = ToUtf8(replacement_);
   const CodePoint composing = query_composer_.Composing();
-  if (composing != 0) AppendUtf8(composing, query);
-  message_ = "찾기: " + query + " | " +
-             (message_.empty() ? std::string(kSearchHelp) : message_);
+  if (composing != 0) {
+    AppendUtf8(composing, editing_replacement_ ? replacement : query);
+  }
+  const std::string help = replacing_ ? kReplaceHelp : kSearchHelp;
+  const std::string result = message_.empty() ? help : message_;
+  if (!replacing_) return "찾기: " + query + " | " + result;
+  // 입력 중인 칸을 [ ]로 표시함
+  if (editing_replacement_) {
+    replacement = "[" + replacement + "]";
+  } else {
+    query = "[" + query + "]";
+  }
+  return "찾기: " + query + " → 바꿀 글: " + replacement + " | " + result;
+}
+
+void Editor::ReplaceCurrent() {
+  if (query_.empty()) {
+    message_ = "찾을 글이 없음. Tab으로 찾을 글 칸에 입력함";
+    return;
+  }
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  const bool selected = Selection(begin, end);
+  if (!selected || buffer_.Text().compare(begin, end - begin, query_) != 0) {
+    Find(true);  // 먼저 찾아서 선택해 두고, 한 번 더 누르면 바꿈
+    return;
+  }
+  history_.Seal();
+  ClearSelection();
+  cursor_ = history_.Execute(
+      std::make_unique<ReplaceCommand>(std::vector<std::size_t>{begin},
+                                       query_, replacement_),
+      buffer_);
+  history_.Seal();
+  modified_ = true;
+  Find(true);
+  message_ = message_ == "찾지 못함" ? "바꿈 | 더 없음" : "바꿈 | " + message_;
+}
+
+void Editor::ReplaceAll() {
+  if (query_.empty()) {
+    message_ = "찾을 글이 없음. Tab으로 찾을 글 칸에 입력함";
+    return;
+  }
+  std::vector<std::size_t> positions = FindAll(buffer_.Text(), query_);
+  if (positions.empty()) {
+    message_ = "찾지 못함";
+    return;
+  }
+  const std::size_t count = positions.size();
+  history_.Seal();
+  ClearSelection();
+  cursor_ = history_.Execute(std::make_unique<ReplaceCommand>(
+                                 std::move(positions), query_, replacement_),
+                             buffer_);
+  history_.Seal();
+  modified_ = true;
+  message_ = std::to_string(count) + "곳을 모두 바꿈 | Ctrl+Z 되돌리기";
 }
 
 void Editor::Find(bool forward) {

@@ -2,11 +2,13 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 #include "edit/text_search.h"
 #include "test_runner.h"
 
 using terdoc::CountMatches;
+using terdoc::FindAll;
 using terdoc::FindNext;
 using terdoc::FindPrevious;
 using terdoc::MatchIndex;
@@ -62,4 +64,15 @@ TEST(TextSearch, CountsMatchesAndTellsIndex) {
   EXPECT_EQ(MatchIndex(text, U"독", 0), std::size_t{1});
   EXPECT_EQ(MatchIndex(text, U"터독", 0), std::size_t{0});  // 그 자리에 없음
   EXPECT_EQ(CountMatches(U"aaa", U"aa"), std::size_t{2});  // 겹친 것도 셈
+}
+
+TEST(TextSearch, FindsAllWithoutOverlap) {
+  const std::vector<std::size_t> found = FindAll(U"장애 보고서와 장애", U"장애");
+  EXPECT_EQ(found.size(), std::size_t{2});
+  EXPECT_EQ(found[0], std::size_t{0});
+  EXPECT_EQ(found[1], std::size_t{8});
+  // 모두 바꾸기에서 겹친 곳을 두 번 바꾸지 않도록 겹치는 것은 건너뜀
+  EXPECT_EQ(FindAll(U"aaa", U"aa").size(), std::size_t{1});
+  EXPECT_TRUE(FindAll(U"aaa", U"").empty());
+  EXPECT_TRUE(FindAll(U"aaa", U"b").empty());
 }

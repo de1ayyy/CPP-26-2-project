@@ -73,6 +73,40 @@ bool EraseCommand::Merge(const EditCommand& next) {
   return false;
 }
 
+ReplaceCommand::ReplaceCommand(std::vector<std::size_t> positions,
+                               std::u32string from, std::u32string to)
+    : positions_(std::move(positions)),
+      from_(std::move(from)),
+      to_(std::move(to)) {}
+
+std::size_t ReplaceCommand::Apply(PieceTable& buffer) const {
+  if (positions_.empty()) return 0;
+  // 뒤에서부터 바꾸면 앞쪽 위치가 밀리지 않음
+  for (auto it = positions_.rbegin(); it != positions_.rend(); ++it) {
+    buffer.Erase(*it, from_.size());
+    buffer.Insert(*it, to_);
+  }
+  // 마지막 위치는 앞에서 바꾼 만큼 길이가 달라짐
+  const std::size_t before = positions_.size() - 1;
+  return positions_.back() + before * to_.size() - before * from_.size() +
+         to_.size();
+}
+
+std::size_t ReplaceCommand::Undo(PieceTable& buffer) const {
+  if (positions_.empty()) return 0;
+  // 바꾼 뒤 문서에서 k번째 위치는 앞에서 k번 바꾼 만큼 밀려 있음
+  for (std::size_t k = positions_.size(); k-- > 0;) {
+    const std::size_t at = positions_[k] + k * to_.size() - k * from_.size();
+    buffer.Erase(at, to_.size());
+    buffer.Insert(at, from_);
+  }
+  return positions_.front();
+}
+
+bool ReplaceCommand::Merge(const EditCommand& /*next*/) {
+  return false;  // 바꾸기는 언제나 따로 되돌림
+}
+
 std::size_t UndoHistory::Execute(std::unique_ptr<EditCommand> command,
                                  PieceTable& buffer) {
   const std::size_t cursor = command->Apply(buffer);

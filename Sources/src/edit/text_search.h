@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace terdoc {
 
@@ -35,6 +36,11 @@ std::size_t CountMatches(const std::u32string& text,
 // position에서 시작하는 것이 몇 번째인지 (1부터 셈). 없으면 0
 std::size_t MatchIndex(const std::u32string& text,
                        const std::u32string& query, std::size_t position);
+
+// 찾을 글이 나오는 위치를 앞에서부터 모두 돌려줌. 모두 바꾸기에 쓰므로
+// 겹치는 것은 세지 않음(aaa에서 aa는 0 한 곳).
+std::vector<std::size_t> FindAll(const std::u32string& text,
+                                 const std::u32string& query);
 
 }  // namespace terdoc
 

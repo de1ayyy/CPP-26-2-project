@@ -462,3 +462,59 @@ TEST(Editor, FindsAgainAndReportsMissingText) {
   EXPECT_EQ(editor.SelectedText(), std::string("abc"));
   EXPECT_EQ(editor.Text(), std::string("abc abc"));
 }
+
+TEST(Editor, ReplacesOneByOneWithHangul) {
+  Editor editor("문서.tdoc");
+  Type(editor, "wkddo qhrhtj wkddo dnjsdls");  // 장애 보고서 장애 원인
+  editor.HandleKey(Key::CtrlOf(KeyType::kHome));
+
+  editor.HandleKey(Key::Ctrl('R'));  // 찾을 글이 없으니 찾을 글 칸부터
+  EXPECT_TRUE(editor.replacing());
+  Type(editor, "wkddo");
+  EXPECT_TRUE(Contains(editor.message(), "찾기: [장애] → 바꿀 글: "));
+  Press(editor, KeyType::kTab);  // 조합 중인 글자를 넣고 바꿀 글 칸으로
+  Type(editor, "dhfb");  // 오류
+  EXPECT_TRUE(Contains(editor.message(), "찾기: 장애 → 바꿀 글: [오류]"));
+
+  Press(editor, KeyType::kEnter);  // 처음에는 찾아서 선택만 함
+  EXPECT_EQ(editor.SelectedText(), std::string("장애"));
+  EXPECT_EQ(editor.Text(), std::string("장애 보고서 장애 원인"));
+  Press(editor, KeyType::kEnter);  // 선택한 것을 바꾸고 다음을 선택함
+  EXPECT_EQ(editor.Text(), std::string("오류 보고서 장애 원인"));
+  EXPECT_TRUE(Contains(editor.message(), "바꿈 | 1개 중 1번째"));
+  EXPECT_EQ(editor.SelectedText(), std::string("장애"));
+  Press(editor, KeyType::kEnter);
+  EXPECT_EQ(editor.Text(), std::string("오류 보고서 오류 원인"));
+  EXPECT_TRUE(Contains(editor.message(), "바꿈 | 더 없음"));
+  EXPECT_TRUE(editor.modified());
+
+  Press(editor, KeyType::kEscape);
+  EXPECT_FALSE(editor.searching());
+  EXPECT_FALSE(editor.replacing());
+  editor.HandleKey(Key::Ctrl('Z'));  // 하나씩 바꾼 것은 하나씩 되돌림
+  EXPECT_EQ(editor.Text(), std::string("오류 보고서 장애 원인"));
+}
+
+TEST(Editor, ReplacesAllAndUndoesAtOnce) {
+  Editor editor("문서.tdoc");
+  editor.HandleKey(Key::Ctrl('K'));  // 영문
+  Type(editor, "disk full\ndisk slow\nno disk");
+
+  editor.HandleKey(Key::Ctrl('F'));
+  Type(editor, "disk");
+  Press(editor, KeyType::kEscape);
+  editor.HandleKey(Key::Ctrl('R'));  // 찾을 글이 있으면 바꿀 글 칸부터
+  EXPECT_TRUE(Contains(editor.message(), "찾기: disk → 바꿀 글: []"));
+  Type(editor, "SSD");
+  editor.HandleKey(Key::Ctrl('A'));
+  EXPECT_EQ(editor.Text(), std::string("SSD full\nSSD slow\nno SSD"));
+  EXPECT_TRUE(Contains(editor.message(), "3곳을 모두 바꿈"));
+  EXPECT_TRUE(editor.searching());  // 바꾸기 입력은 열린 채
+
+  editor.HandleKey(Key::Ctrl('A'));  // 더 바꿀 것이 없음
+  EXPECT_TRUE(Contains(editor.message(), "찾지 못함"));
+  editor.HandleKey(Key::Ctrl('R'));  // 다시 누르면 닫힘
+  EXPECT_FALSE(editor.searching());
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.Text(), std::string("disk full\ndisk slow\nno disk"));
+}
