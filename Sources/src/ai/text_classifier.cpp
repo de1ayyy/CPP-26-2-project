@@ -8,6 +8,7 @@
 #include <random>
 #include <unordered_set>
 
+#include "ai/random.h"
 #include "ai/tokenizer.h"
 
 namespace terdoc {
@@ -119,7 +120,7 @@ void MlpClassifier::Train(const std::vector<Example>& examples, int classes) {
   std::vector<std::size_t> order(examples.size());
   std::iota(order.begin(), order.end(), 0);
   for (int epoch = 0; epoch < options_.epochs; ++epoch) {
-    std::shuffle(order.begin(), order.end(), random);
+    Shuffle(order, random);  // 에폭마다 순서를 섞음 (운영체제와 상관없이 같음)
     double total_loss = 0.0;
     int in_batch = 0;
     for (std::size_t index : order) {

@@ -7,6 +7,8 @@
 #include <ostream>
 #include <utility>
 
+#include "ai/random.h"
+
 namespace terdoc {
 namespace {
 
@@ -76,8 +78,8 @@ Dense::Dense(int inputs, int outputs)
 
 Dense::Dense(int inputs, int outputs, std::mt19937& random)
     : Dense(inputs, outputs) {
-  std::normal_distribution<double> normal(0.0, std::sqrt(2.0 / inputs));
-  for (double& w : weights_) w = normal(random);
+  const double deviation = std::sqrt(2.0 / inputs);
+  for (double& w : weights_) w = deviation * StandardNormal(random);
 }
 
 Vector Dense::Forward(const Vector& input) {
