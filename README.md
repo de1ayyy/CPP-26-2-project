@@ -1,0 +1,198 @@
+# 터독터독 (ter.doc)
+
+GUI와 네트워크가 없는 서버 콘솔에서 장애 보고서를 쓰는 터미널 워드프로세서입니다.
+C++17 표준 라이브러리와 운영체제 API만 쓰며, 외부 라이브러리 없이 macOS, Linux, Windows에서 동작합니다.
+
+- 한글 두벌식 입력기를 프로그램 안에 넣어, 운영체제 한글 입력기가 없는 콘솔에서도 한글을 씁니다.
+- 키를 누를 때마다 입력 기록을 디스크에 내려, 강제 종료된 뒤 다시 열면 쓰던 내용을 복구합니다.
+- 오프라인 AI 도우미: 지난 장애 보고서에서 비슷한 사례를 찾고(BM25 검색), 문장의 장애 유형을 분류합니다(직접 학습한 DNN).
+  두 기능 모두 C++로 직접 구현했고, 네트워크와 GPU 없이 실행 파일 하나로 동작합니다.
+
+C++프로그래밍 및 실습 개인 프로젝트 (243135 윤지연). 보고서는 [Reports](Reports) 폴더에 있습니다.
+
+## 중간 구현물 2 (2026-12-06) 상태
+
+| 기능 | 내용 | 상태 |
+|---|---|---|
+| 터미널 | macOS·Linux(termios)와 Windows 콘솔 입출력, 한글 폭 계산, 바뀐 줄만 다시 그리기 | 완료 |
+| 입력기 | 두벌식 조합, 겹모음·겹받침, 받침 이동, 자모 단위 지우기, 한/영 전환 | 완료 |
+| 편집 | piece table 버퍼, 커서 이동, 블록 선택·복사·잘라내기·붙여넣기, 되돌리기·다시 실행 | 완료 |
+| 저장 | .tdoc 저장·열기, 입력 기록과 강제 종료 후 복구 | 완료 |
+| 보고서 도구 | 찾기(다음·이전), 바꾸기·모두 바꾸기 | 완료 |
+| AI 도우미 | 비슷한 장애 찾기(음절 2-gram, BM25, 초성), 장애 유형 분류(DNN, 나이브 베이즈와 비교) | 명령줄 완료, 편집기 연결은 12/7~12/9 |
+| 품질 | 자체 테스트 153개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
+
+## 폴더 구조
+
+```
+README.md
+Reports/                 제안서, 진척 보고서 (PDF)
+Sources/
+  Makefile               make, make test, make asan
+  build_windows.bat      Windows에서 make 없이 빌드
+  bin/                   미리 빌드한 실행 파일 (terdoc: macOS, terdoc.exe: Windows)
+  src/
+    main.cpp             프로그램 시작점, 명령줄 옵션
+    terminal/            터미널 입출력, 키 해석, 화면 부분 갱신
+    text/                UTF-8, 글자 폭
+    input/               한글 두벌식 조합기
+    edit/                편집기, piece table, 되돌리기 명령, 찾기·바꾸기
+    file/                문서 저장, 입력 기록
+    ai/                  토큰 나누기, 검색 색인, DNN, 분류기, 평가 지표, AI 명령
+  tests/                 자체 테스트 러너와 테스트 (*_test.cpp)
+  data/
+    reports/             예시 장애 보고서 12개 (.tdoc)
+    queries.tsv          검색 평가 질의 20개와 정답 파일
+    train.tsv            분류 학습 문장 180개 (유형 6개 × 30)
+    test.tsv             분류 평가 문장 60개 (유형 6개 × 10, 학습에 쓰지 않음)
+```
+
+## 실행 방법
+
+아래 명령은 모두 `Sources` 폴더에서 실행합니다.
+
+### 1. 미리 빌드한 실행 파일로 바로 실행
+
+```bash
+cd Sources
+./bin/terdoc --version
+```
+
+Windows(PowerShell 또는 명령 프롬프트):
+
+```
+cd Sources
+bin\terdoc.exe --version
+```
+
+- `bin/terdoc`은 macOS용(Apple Silicon과 Intel 모두, macOS 11 이상)입니다.
+- `bin/terdoc.exe`는 Windows 10 이상용입니다. 한글이 깨지면 Windows Terminal에서 실행합니다.
+- 브라우저로 내려받은 macOS 실행 파일이 열리지 않으면 `xattr -d com.apple.quarantine bin/terdoc`을 한 번 실행합니다.
+
+### 2. 직접 빌드
+
+macOS·Linux (g++ 또는 clang++, make):
+
+```bash
+cd Sources
+make          # build/terdoc, build/terdoc_tests
+make test     # 테스트 실행
+```
+
+Windows (MSYS2 UCRT64의 g++와 make):
+
+```
+cd Sources
+make
+make test
+```
+
+make가 없으면 `build_windows.bat`을 실행합니다. 결과는 `build\terdoc.exe`입니다.
+아래 시연 명령의 `./bin/terdoc`은 직접 빌드했다면 `./build/terdoc`으로 바꿉니다.
+
+## 시연 순서
+
+### ① 문서 편집 (한글 입력, 저장, 찾기·바꾸기)
+
+```bash
+./bin/terdoc 시연.tdoc
+```
+
+- 키보드가 영문 상태여도 한글이 조합됩니다(`dkssud` → 안녕). `Ctrl+K`로 한/영을 바꿉니다.
+- 화면 맨 아래 상태 표시줄에 파일 이름, 수정 여부, 안내, [한글]/[영문], 줄·칸이 나옵니다.
+
+| 키 | 동작 |
+|---|---|
+| `Ctrl+S` / `Ctrl+Q` | 저장 / 끝내기 (저장하지 않았으면 한 번 더 누름) |
+| `Ctrl+K` | 한/영 전환 |
+| 방향키, `Home`/`End`, `PgUp`/`PgDn`, `Ctrl+Home`/`Ctrl+End` | 커서 이동 |
+| `Shift+방향키` 또는 `Ctrl+B` | 블록 선택 (`Ctrl+A` 전체 선택) |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | 복사 / 잘라내기 / 붙여넣기 |
+| `Ctrl+Z` / `Ctrl+Y` | 되돌리기 / 다시 실행 |
+| `Ctrl+F` | 찾기: 글을 입력하고 `Enter`·`↓` 다음, `↑` 이전, `Esc` 끝. `Ctrl+G` 다음 찾기 |
+| `Ctrl+R` | 바꾸기: `Tab`으로 찾을 글과 바꿀 글 칸을 오가고, `Enter` 바꾸고 다음, `Ctrl+A` 모두 바꾸기 |
+
+예시 보고서를 열어 볼 수도 있습니다: `./bin/terdoc data/reports/r01_disk_log_full.tdoc`
+
+### ② 강제 종료 후 복구
+
+1. `./bin/terdoc 복구.tdoc`으로 열고 글을 몇 자 입력합니다. 저장하지 않습니다.
+2. 터미널 창을 닫거나, 다른 터미널에서 `pkill terdoc`으로 강제 종료합니다.
+3. 다시 `./bin/terdoc 복구.tdoc`을 열면 상태 표시줄에 "강제 종료 전 입력 n개를 복구함"이 나오고 입력한 글이 보입니다.
+
+### ③ 비슷한 장애 찾기 (AI 도우미, RAG의 검색 단계)
+
+```bash
+./bin/terdoc --search data/reports "로그가 쌓여서 디스크 공간이 없어요"
+```
+
+지난 보고서 12개를 문단 60개로 나눠 색인하고, 질의와 가장 비슷한 문단을 파일마다 하나씩 3개까지 보여 줍니다.
+질의의 "디스크가/디스크를"처럼 조사가 달라도 음절 2-gram(디스, 스크)이 같아 찾습니다.
+
+```bash
+./bin/terdoc --search data/reports "ㄷㅅㅋ"            # 초성 검색
+./bin/terdoc --search data/reports "인증서 만료" tfidf  # 점수 방법 고르기: bm25(기본), tfidf, tf
+./bin/terdoc --search-eval data/reports data/queries.tsv
+```
+
+`--search-eval`은 질의 20개마다 정답 파일의 순위를 표로 보여 주고, 토큰 나누기 2가지(수업의 공백 단어, 음절 2-gram)와
+점수 3가지(TF 코사인, TF-IDF 코사인, BM25)의 P@1, Recall@3, MRR을 비교합니다.
+
+### ④ 장애 유형 분류 (AI 도우미, DNN)
+
+```bash
+./bin/terdoc --train data/train.tsv data/test.tsv model.bin
+./bin/terdoc --classify model.bin "디스크가 꽉 차서 로그를 못 씀"
+./bin/terdoc --classify model.bin "인증서 갱신을 깜빡함"
+```
+
+`--train`은 학습 문장 180개로 DNN(입력 2048 → 32 → ReLU → 6 → Softmax)을 학습하고(1초 안쪽),
+학습에 쓰지 않은 60문장으로 정확도, macro-F1, 혼동 행렬, 틀린 문장을 보여 준 뒤 모델을 저장합니다.
+같은 데이터로 나이브 베이즈도 학습해 비교합니다. `--classify`는 저장한 모델로 유형별 확률을 보여 줍니다.
+
+## 테스트
+
+```bash
+make test                                 # 전체 테스트 (153개)
+./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
+./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식(입력), 기대값, 실제값을 모두 출력
+make asan                                 # AddressSanitizer로 메모리 오류 검사
+```
+
+`--verbose` 출력 예:
+
+```
+[ RUN      ] Tokenizer.SplitsHangulIntoSyllableBigrams
+    [통과] Tokenize("디스크가 가득 참")
+        기대값: {"디스", "스크", "크가", "가득", "참"}
+        실제값: {"디스", "스크", "크가", "가득", "참"}
+[       OK ] Tokenizer.SplitsHangulIntoSyllableBigrams
+```
+
+| 테스트 묶음 | 개수 | 확인하는 것 |
+|---|---|---|
+| Utf8, DisplayWidth | 10 | UTF-8 변환, 한글 2칸 폭 |
+| KeyDecoder | 12 | 방향키·Ctrl 조합·UTF-8 글자 해석 |
+| HangulComposer | 8 | 두벌식 조합, 겹받침, 받침 이동, 자모 지우기 |
+| PieceTable | 7 | 넣기·지우기, 조각 이어 붙이기, 변경 기록 |
+| CursorMotion, Screen | 8 | 커서 이동, 바뀐 줄만 다시 그리기 |
+| Editor | 27 | 키 입력부터 화면까지, 블록·복사·되돌리기·찾기·바꾸기 |
+| EditCommand | 7 | 되돌리기 명령 객체 |
+| DocumentFile, InputJournal, JournalWriter, JournalReplay | 19 | 저장·열기, 입력 기록, 강제 종료 후 복구 |
+| TextSearch | 6 | 찾기 다음·이전·개수 |
+| Tokenizer | 8 | 음절 2-gram, 영문 소문자, 초성 |
+| SearchIndex | 11 | 문단 나누기, 역색인, TF·TF-IDF(수업 예제 값), BM25, 초성 검색 |
+| Metrics | 3 | P@k, Recall@k, 역순위, 정확도, F1, 혼동 행렬 |
+| NeuralNet | 8 | Softmax, Dense, ReLU, He 초기화, 역전파 기울기 검사, XOR 학습, 저장 |
+| TextClassifier | 7 | 데이터 읽기, 해싱 특징, 나이브 베이즈, DNN 학습·저장, 예시 데이터 정확도 |
+| AiCommands | 5 | --search, --search-eval, --train, --classify 출력과 오류 |
+| Random | 4 | 운영체제마다 같은 난수(mt19937, 정규분포, 섞기) |
+| TestRunner | 3 | 테스트 도구 자체 |
+
+GitHub Actions가 push마다 Ubuntu, macOS, Windows에서 빌드와 테스트를 실행하고, Ubuntu에서 AddressSanitizer 검사를 합니다.
+
+## 예시 데이터에 대해
+
+`Sources/data`의 보고서와 문장은 이 프로젝트를 위해 직접 만든 가상의 장애 기록입니다(실제 회사 기록이 아님).
+보고서는 유형 6개(디스크, 메모리, 네트워크, DB, 인증, 배포)마다 2개씩이고, 문장은 유형마다 학습 30개와 평가 10개입니다.
+양이 작아 정확도 수치는 이 데이터에서의 결과이며, 다른 데이터에서 같은 수치가 나온다는 뜻은 아닙니다.
