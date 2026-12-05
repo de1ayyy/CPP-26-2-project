@@ -1,6 +1,7 @@
 // 외부 프레임워크 없이 만든 작은 테스트 도구.
-// TEST로 테스트를 등록하고, EXPECT_EQ, EXPECT_TRUE, EXPECT_FALSE로 결과를 확인함.
-// 실패해도 그 테스트는 끝까지 실행되고, 마지막에 통과한 개수를 보여 줌.
+// TEST로 테스트를 등록하고, EXPECT_EQ, EXPECT_NEAR, EXPECT_TRUE, EXPECT_FALSE로
+// 결과를 확인함. 실패해도 그 테스트는 끝까지 실행되고, 마지막에 통과한 개수를 보여 줌.
+// 자세히 보기(--verbose)로 실행하면 통과한 확인도 식(입력), 기대값, 실제값을 모두 출력함.
 
 #ifndef TERDOC_TESTS_TEST_RUNNER_H_
 #define TERDOC_TESTS_TEST_RUNNER_H_
@@ -32,6 +33,10 @@ class Registrar {
 
 // 실패를 기록하고 위치와 내용을 출력함.
 void ReportFailure(const char* file, int line, const std::string& message);
+// 자세히 보기일 때 통과한 확인을 출력함.
+void ReportPass(const std::string& message);
+// 자세히 보기로 실행 중이면 true
+bool Verbose();
 
 // 값을 사람이 읽을 수 있는 문자열로 바꿈. 같은 이름의 함수를 자료형별로 중복 정의함.
 std::string Describe(const std::string& value);
@@ -59,19 +64,29 @@ std::string Describe(const std::vector<T>& values) {
 template <typename A, typename B>
 void ExpectEq(const A& actual, const B& expected, const char* actual_text,
               const char* expected_text, const char* file, int line) {
-  if (actual == expected) return;
+  if (actual == expected) {
+    if (Verbose()) {
+      ReportPass(std::string(actual_text) + "\n        기대값: " +
+                 Describe(expected) + "\n        실제값: " + Describe(actual));
+    }
+    return;
+  }
   ReportFailure(file, line,
                 std::string(actual_text) + " == " + expected_text +
                     "\n    실제값: " + Describe(actual) +
                     "\n    기대값: " + Describe(expected));
 }
 
+// 실수는 계산 순서에 따라 끝자리가 달라지므로 허용 오차 안이면 같다고 봄
+void ExpectNear(double actual, double expected, double tolerance,
+                const char* actual_text, const char* file, int line);
+
 void ExpectTrue(bool condition, const char* condition_text, const char* file,
                 int line);
 
 // filter가 비어 있지 않으면 이름에 filter가 들어간 테스트만 실행함.
-// 실패한 테스트 수를 반환함.
-int RunAllTests(const std::string& filter);
+// verbose가 true면 통과한 확인도 모두 출력함. 실패한 테스트 수를 반환함.
+int RunAllTests(const std::string& filter, bool verbose = false);
 
 }  // namespace testing
 }  // namespace terdoc
@@ -87,6 +102,10 @@ int RunAllTests(const std::string& filter);
 #define EXPECT_EQ(actual, expected)                                     \
   ::terdoc::testing::ExpectEq((actual), (expected), #actual, #expected, \
                               __FILE__, __LINE__)
+
+#define EXPECT_NEAR(actual, expected, tolerance)                        \
+  ::terdoc::testing::ExpectNear((actual), (expected), (tolerance), #actual, \
+                                __FILE__, __LINE__)
 
 #define EXPECT_TRUE(condition) \
   ::terdoc::testing::ExpectTrue((condition), #condition, __FILE__, __LINE__)

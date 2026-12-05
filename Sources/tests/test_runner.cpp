@@ -1,5 +1,6 @@
 #include "test_runner.h"
 
+#include <cmath>
 #include <cstdio>
 #include <iostream>
 
@@ -9,6 +10,7 @@ namespace {
 
 // 지금 실행 중인 테스트에서 나온 실패 수
 int current_failures = 0;
+bool verbose_mode = false;
 
 }  // namespace
 
@@ -26,6 +28,12 @@ void ReportFailure(const char* file, int line, const std::string& message) {
   std::cout << file << ":" << line << ": 실패\n    " << message << "\n";
 }
 
+void ReportPass(const std::string& message) {
+  std::cout << "    [통과] " << message << "\n";
+}
+
+bool Verbose() { return verbose_mode; }
+
 std::string Describe(const std::string& value) { return "\"" + value + "\""; }
 
 std::string Describe(const char* value) { return Describe(std::string(value)); }
@@ -39,12 +47,36 @@ std::string Describe(char32_t value) {
 
 std::string Describe(bool value) { return value ? "true" : "false"; }
 
-void ExpectTrue(bool condition, const char* condition_text, const char* file,
-                int line) {
-  if (!condition) ReportFailure(file, line, condition_text);
+void ExpectNear(double actual, double expected, double tolerance,
+                const char* actual_text, const char* file, int line) {
+  char values[96];
+  std::snprintf(values, sizeof(values), "%.6g (허용 오차 %.0e)", expected,
+                tolerance);
+  char actual_value[32];
+  std::snprintf(actual_value, sizeof(actual_value), "%.6g", actual);
+  if (std::fabs(actual - expected) <= tolerance) {
+    if (verbose_mode) {
+      ReportPass(std::string(actual_text) + "\n        기대값: " + values +
+                 "\n        실제값: " + actual_value);
+    }
+    return;
+  }
+  ReportFailure(file, line,
+                std::string(actual_text) + "\n    실제값: " + actual_value +
+                    "\n    기대값: " + values);
 }
 
-int RunAllTests(const std::string& filter) {
+void ExpectTrue(bool condition, const char* condition_text, const char* file,
+                int line) {
+  if (!condition) {
+    ReportFailure(file, line, condition_text);
+  } else if (verbose_mode) {
+    ReportPass(condition_text);
+  }
+}
+
+int RunAllTests(const std::string& filter, bool verbose) {
+  verbose_mode = verbose;
   int passed = 0;
   std::vector<std::string> failed;
   for (const TestCase& test : Registry()) {
