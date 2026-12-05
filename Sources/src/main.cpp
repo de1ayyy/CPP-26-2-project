@@ -3,6 +3,8 @@
 //   terdoc [문서.tdoc]  문서를 열어 편집함 (없으면 새로 만듦)
 //   terdoc --keys      키 확인 모드: 누른 키와 글자의 화면 폭을 보여 줌 (Ctrl+Q로 종료)
 //   terdoc --version   버전을 출력함
+//   terdoc --search, --search-eval, --train, --classify
+//                      AI 도우미 (비슷한 장애 찾기, 장애 유형 분류)
 
 #include <cstdio>
 #include <iostream>
@@ -11,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "ai/ai_commands.h"
 #include "edit/editor.h"
 #include "terminal/key.h"
 #include "terminal/screen.h"
@@ -24,18 +27,33 @@
 
 namespace {
 
-constexpr char kVersion[] = "0.2.0";
+constexpr char kVersion[] = "0.3.0";
 constexpr char kDefaultFile[] = "새문서.tdoc";
 constexpr int kMaxHistory = 15;  // 키 확인 모드에서 보여 줄 최근 키 수
 
 void PrintUsage() {
-  std::cout << "터독터독(ter.doc) " << kVersion << "\n"
-            << "사용법:\n"
-            << "  terdoc [문서.tdoc]  문서를 열어 편집함 (없으면 새로 만듦)\n"
-            << "  terdoc --keys      키 확인 모드 (Ctrl+Q로 종료)\n"
-            << "  terdoc --version   버전 출력\n"
-            << "편집 키: Ctrl+S 저장, Ctrl+F 찾기, Ctrl+R 바꾸기, "
-               "Ctrl+K 한/영 전환, Ctrl+Q 끝내기\n";
+  std::cout
+      << "터독터독(ter.doc) " << kVersion << "\n"
+      << "사용법:\n"
+      << "  terdoc [문서.tdoc]   문서를 열어 편집함 (없으면 새로 만듦)\n"
+      << "  terdoc --keys       키 확인 모드 (Ctrl+Q로 종료)\n"
+      << "  terdoc --version    버전 출력\n"
+      << "AI 도우미:\n"
+      << "  terdoc --search <폴더> <질의> [bm25|tfidf|tf]\n"
+      << "                      지난 보고서에서 비슷한 문단 찾기 (초성도 됨)\n"
+      << "  terdoc --search-eval <폴더> <질의 파일>\n"
+      << "                      TF·TF-IDF·BM25 검색 정확도 비교\n"
+      << "  terdoc --train <학습 파일> <평가 파일> <모델 파일>\n"
+      << "                      장애 유형 분류 DNN 학습과 평가\n"
+      << "  terdoc --classify <모델 파일> <문장>\n"
+      << "                      문장의 장애 유형 분류\n"
+      << "편집 키:\n"
+      << "  Ctrl+S 저장  Ctrl+Q 끝내기  Ctrl+K 한/영 전환\n"
+      << "  Ctrl+Z 되돌리기  Ctrl+Y 다시 실행\n"
+      << "  Shift+방향키 또는 Ctrl+B 블록 선택  Ctrl+A 전체 선택\n"
+      << "  Ctrl+C 복사  Ctrl+X 잘라내기  Ctrl+V 붙여넣기\n"
+      << "  Ctrl+F 찾기 (Enter·↓ 다음, ↑ 이전, Esc 끝)  Ctrl+G 다음 찾기\n"
+      << "  Ctrl+R 바꾸기 (Tab 칸 바꿈, Enter 바꾸고 다음, Ctrl+A 모두 바꾸기)\n";
 }
 
 // 누른 키를 한 줄로 설명함. 글자는 코드 포인트와 화면 폭도 함께 보여 줌.
@@ -188,6 +206,19 @@ int main(int argc, char* argv[]) {
     return 0;
   }
   if (option == "--keys") return RunKeyViewer();
+  const std::vector<std::string> rest(args.begin() + 2, args.end());
+  if (option == "--search") {
+    return terdoc::RunSearchCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--search-eval") {
+    return terdoc::RunSearchEvalCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--train") {
+    return terdoc::RunTrainCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--classify") {
+    return terdoc::RunClassifyCommand(rest, std::cout, std::cerr);
+  }
   if (option == "--help" || option == "-h") {
     PrintUsage();
     return 0;

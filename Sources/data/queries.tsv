@@ -1,0 +1,22 @@
+# 비슷한 장애 찾기 평가 질의 (질의<Tab>정답 파일, 정답이 여럿이면 쉼표로 나눔).
+# 질의는 보고서 문장을 그대로 쓰지 않고, 장애 담당자가 칠 법한 말로 바꿔 씀.
+로그가 쌓여서 디스크 공간이 없어요	r01_disk_log_full.tdoc
+df로는 공간이 남는데 파일을 못 만듦	r02_disk_inode.tdoc
+디스크 사용률 경보를 추가한 사례	r01_disk_log_full.tdoc,r02_disk_inode.tdoc
+컨테이너가 OOMKilled로 계속 재시작됨	r03_memory_oom.tdoc
+캐시가 메모리를 계속 잡아먹음	r03_memory_oom.tdoc
+새벽 배치가 느리고 스왑을 많이 씀	r04_memory_swap.tdoc
+메모리 사용률 경보	r03_memory_oom.tdoc,r04_memory_swap.tdoc
+이름 해석 실패로 서비스끼리 호출이 안 됨	r05_network_dns.tdoc
+로드밸런서에서 502가 늘어남	r06_network_lb_timeout.tdoc
+keepalive 때문에 연결이 끊기는 문제	r06_network_lb_timeout.tdoc
+주문 저장할 때 커넥션 풀이 모자람	r07_db_connection_pool.tdoc
+트랜잭션 안에서 외부 호출을 기다리다 연결을 못 돌려줌	r07_db_connection_pool.tdoc
+인덱스가 없어서 DB가 느려지고 복제가 밀림	r08_db_slow_query.tdoc
+인증서가 만료돼서 HTTPS 연결 실패	r09_auth_cert_expired.tdoc
+자동 갱신이 안 된 인증서	r09_auth_cert_expired.tdoc
+앱에서만 401이 나고 토큰 서명이 안 맞음	r10_auth_token_key.tdoc
+서명 키를 바꾼 뒤 로그인 실패	r10_auth_token_key.tdoc
+배포하자마자 결제 서비스가 죽고 재시작 반복	r11_deploy_config_typo.tdoc
+마이그레이션 전에 코드가 배포되어 열이 없다는 오류	r12_deploy_migration.tdoc
+롤백해서 정상화한 배포 장애	r11_deploy_config_typo.tdoc,r12_deploy_migration.tdoc
