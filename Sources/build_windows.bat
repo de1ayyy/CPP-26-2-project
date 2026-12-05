@@ -10,7 +10,7 @@ if not exist build mkdir build
 
 set FLAGS=-std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc -static -s
 set LIB=
-for %%f in (src\terminal\*.cpp src\text\*.cpp src\input\*.cpp src\edit\*.cpp src\file\*.cpp) do set LIB=!LIB! %%f
+for %%f in (src\terminal\*.cpp src\text\*.cpp src\input\*.cpp src\edit\*.cpp src\file\*.cpp src\ai\*.cpp) do set LIB=!LIB! %%f
 set TESTS=
 for %%f in (tests\*.cpp) do set TESTS=!TESTS! %%f
 
