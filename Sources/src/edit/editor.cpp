@@ -163,6 +163,40 @@ Editor::Editor(std::string path)
       reports_folder_(FolderOf(path_)),
       message_(kHelp) {}
 
+void Editor::set_model_path(std::string path) {
+  model_path_ = std::move(path);
+  model_tried_ = false;
+  guesser_.reset();
+  classified_text_.clear();
+  type_label_.clear();
+}
+
+std::string Editor::TypeLabel() {
+  if (model_path_.empty()) return "";
+  if (!model_tried_) {
+    model_tried_ = true;
+    guesser_ = std::make_unique<TypeGuesser>();
+    std::string error;
+    if (!guesser_->Load(model_path_, error)) {
+      guesser_.reset();
+      // 모델이 없는 것은 흔하므로 알리지 않고, 깨진 파일만 알림
+      std::error_code ignored;
+      if (std::filesystem::exists(std::filesystem::u8path(model_path_),
+                                  ignored)) {
+        message_ = error;
+      }
+    }
+  }
+  if (!guesser_) return "";
+  const std::string text = ToUtf8(buffer_.Text());
+  if (text.find_first_not_of(" \t\r\n") == std::string::npos) return "";
+  if (text != classified_text_) {
+    classified_text_ = text;
+    type_label_ = DescribeType(guesser_->Guess(text));
+  }
+  return type_label_;
+}
+
 void Editor::set_reports_folder(std::string folder) {
   reports_folder_ = std::move(folder);
   assistant_.reset();  // 다음 Ctrl+L에서 새 폴더로 다시 색인함
@@ -859,14 +893,14 @@ Editor::View Editor::Draw(ScreenSize size) {
     view.lines.push_back(line);
   }
   view.lines.insert(view.lines.end(), pane.begin(), pane.end());
-  view.lines.push_back(StatusBar(cols));
+  view.lines.push_back(StatusBar(cols, TypeLabel()));
   view.cursor_row = static_cast<int>(cursor_row - top_row_) + 1;
   view.cursor_col =
       std::min(cols, WidthOf(shown, rows[cursor_row].begin, caret) + 1);
   return view;
 }
 
-std::string Editor::StatusBar(int cols) const {
+std::string Editor::StatusBar(int cols, const std::string& type) const {
   const std::u32string text = buffer_.Text();
   const auto line = 1 + std::count(text.begin(),
                                    text.begin() +
@@ -874,9 +908,15 @@ std::string Editor::StatusBar(int cols) const {
                                    U'\n');
   const int column = ColumnOf(text, cursor_) + 1;
 
-  const std::string right = std::string(hangul_mode_ ? "[한글]" : "[영문]") +
-                            "  " + std::to_string(line) + "줄 " +
-                            std::to_string(column) + "칸 ";
+  std::string right = std::string(hangul_mode_ ? "[한글]" : "[영문]") +
+                      "  " + std::to_string(line) + "줄 " +
+                      std::to_string(column) + "칸 ";
+  // 유형은 왼쪽 안내가 보일 자리(20칸)를 남길 수 있을 때만 보여 줌
+  const std::string shown_type = "[" + type + "]  ";
+  if (!type.empty() &&
+      DisplayWidth(shown_type) + DisplayWidth(right) + 20 <= cols) {
+    right = shown_type + right;
+  }
   std::string left = " 터독터독 | " + FileName(path_);
   if (modified_) left += " (수정됨)";
   if (!message_.empty()) left += " | " + message_;

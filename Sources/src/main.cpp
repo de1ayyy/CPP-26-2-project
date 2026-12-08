@@ -29,6 +29,8 @@ namespace {
 
 constexpr char kVersion[] = "0.3.0";
 constexpr char kDefaultFile[] = "새문서.tdoc";
+// 상태 표시줄의 장애 유형에 쓰는 모델. --train으로 지금 폴더에 저장한 파일
+constexpr char kModelFile[] = "model.bin";
 constexpr int kMaxHistory = 15;  // 키 확인 모드에서 보여 줄 최근 키 수
 
 void PrintUsage() {
@@ -55,7 +57,9 @@ void PrintUsage() {
       << "  Ctrl+F 찾기 (Enter·↓ 다음, ↑ 이전, Esc 끝)  Ctrl+G 다음 찾기\n"
       << "  Ctrl+R 바꾸기 (Tab 칸 바꿈, Enter 바꾸고 다음, Ctrl+A 모두 바꾸기)\n"
       << "  Ctrl+L 지금 문단과 비슷한 지난 기록 3개 (문서가 있는 폴더에서 찾음,\n"
-      << "         ↑↓ 고르기, Enter 출처와 함께 인용 넣기, Esc 닫기)\n";
+      << "         ↑↓ 고르기, Enter 출처와 함께 인용 넣기, Esc 닫기)\n"
+      << "상태 표시줄의 장애 유형은 지금 폴더의 model.bin(--train으로 저장)을\n"
+      << "씀. 가장 높은 확률이 0.5 미만이면 \"유형 미정\"과 후보 2개를 보여 줌\n";
 }
 
 // 누른 키를 한 줄로 설명함. 글자는 코드 포인트와 화면 폭도 함께 보여 줌.
@@ -119,6 +123,7 @@ int RunKeyViewer() {
 // 문서 편집 화면을 실행함. 키를 누를 때마다 바뀐 줄만 다시 그림.
 int RunEditor(const std::string& path) {
   terdoc::Editor editor(path);
+  editor.set_model_path(kModelFile);
   std::string error;
   if (!editor.Open(error)) {
     std::cerr << error << "\n";

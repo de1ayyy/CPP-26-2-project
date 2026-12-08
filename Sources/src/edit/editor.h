@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ai/report_assistant.h"
+#include "ai/type_guesser.h"
 #include "edit/edit_command.h"
 #include "edit/piece_table.h"
 #include "file/input_journal.h"
@@ -67,6 +68,12 @@ class Editor {
   const std::vector<SimilarRecord>& similar() const { return similar_; }
   std::size_t similar_selected() const { return similar_selected_; }
 
+  // 상태 표시줄에 장애 유형을 보여 줄 때 쓰는 모델 파일(--train으로 저장).
+  // 정하지 않거나 파일이 없으면 유형을 보여 주지 않음
+  void set_model_path(std::string path);
+  // 지금 문서의 유형 글 (예: "유형 디스크 83%"). 모델이 없거나 문서가 비면 ""
+  std::string TypeLabel();
+
  private:
   // 키 하나에 맞는 일을 함. 끝내야 하면 false
   bool Dispatch(const Key& key);
@@ -107,7 +114,8 @@ class Editor {
   void ClearSelection();
   void Copy(bool cut);
   void Paste();
-  std::string StatusBar(int cols) const;
+  // type: 오른쪽에 함께 보여 줄 장애 유형 글
+  std::string StatusBar(int cols, const std::string& type) const;
 
   std::string path_;
   PieceTable buffer_;
@@ -133,6 +141,11 @@ class Editor {
   bool similar_open_ = false;
   std::vector<SimilarRecord> similar_;
   std::size_t similar_selected_ = 0;
+  std::string model_path_;
+  bool model_tried_ = false;  // 모델 파일은 처음 한 번만 읽음
+  std::unique_ptr<TypeGuesser> guesser_;  // 모델을 읽었을 때만 있음
+  std::string classified_text_;  // 마지막으로 분류한 문서 (같으면 다시 안 함)
+  std::string type_label_;
   bool hangul_mode_ = true;  // true면 영문 키를 두벌식 한글로 조합함
   bool modified_ = false;
   bool quit_pending_ = false;  // 저장하지 않고 끝내려 할 때 한 번 더 묻기 위함

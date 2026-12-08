@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "ai/text_classifier.h"
 #include "edit/editor.h"
 #include "file/document_file.h"
 #include "file/input_journal.h"
@@ -641,4 +642,48 @@ TEST(Editor, CtrlLNeedsParagraphAndClosesOnOtherKeys) {
   EXPECT_FALSE(editor.similar_open());
   EXPECT_TRUE(Contains(editor.message(), "폴더를 열 수 없음"));
   std::filesystem::remove_all(std::filesystem::u8path(folder));
+}
+
+TEST(Editor, StatusBarShowsDocumentType) {
+  terdoc::MlpOptions options;
+  options.buckets = 128;
+  options.hidden = 16;
+  options.epochs = 60;
+  options.batch_size = 3;
+  options.learning_rate = 0.01;
+  terdoc::MlpClassifier mlp(options);
+  mlp.Train({{"디스크 용량 부족", 0},
+             {"디스크가 가득 참", 0},
+             {"로그로 디스크 공간 없음", 0},
+             {"메모리 누수 발생", 1},
+             {"메모리 부족으로 종료", 1},
+             {"힙 메모리 증가", 1}},
+            2);
+  const std::string model = TempPath("terdoc_editor_model.bin");
+  std::string error;
+  EXPECT_TRUE(mlp.Save(model, {"디스크", "메모리"}, error));
+
+  Editor editor("문서.tdoc");
+  editor.set_model_path(model);
+  EXPECT_EQ(editor.TypeLabel(), std::string(""));  // 빈 문서는 보여 주지 않음
+  Type(editor, "디스크 공간 부족");
+  EXPECT_TRUE(Contains(editor.TypeLabel(), "유형 디스크"));
+  const Editor::View view = editor.Draw({5, 80});
+  EXPECT_TRUE(Contains(view.lines.back(), "[유형 디스크"));
+  // 화면이 좁으면 유형은 빼고 안내와 줄·칸을 보여 줌
+  EXPECT_FALSE(Contains(editor.Draw({5, 40}).lines.back(), "유형"));
+
+  std::ofstream(std::filesystem::u8path(model)) << "모델 아님";
+  Editor broken("문서.tdoc");
+  broken.set_model_path(model);
+  Type(broken, "디스크");
+  EXPECT_EQ(broken.TypeLabel(), std::string(""));
+  EXPECT_TRUE(Contains(broken.message(), "모델 파일이 아님"));
+  std::filesystem::remove(std::filesystem::u8path(model));
+
+  Editor no_model("문서.tdoc");
+  no_model.set_model_path(model);  // 파일이 없으면 알리지 않음
+  Type(no_model, "디스크");
+  EXPECT_EQ(no_model.TypeLabel(), std::string(""));
+  EXPECT_FALSE(Contains(no_model.message(), "모델"));
 }
