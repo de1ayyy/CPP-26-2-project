@@ -6,10 +6,12 @@
 #define TERDOC_EDIT_EDITOR_H_
 
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "ai/report_assistant.h"
 #include "edit/edit_command.h"
 #include "edit/piece_table.h"
 #include "file/input_journal.h"
@@ -58,6 +60,13 @@ class Editor {
   bool modified() const { return modified_; }
   const std::string& message() const { return message_; }
 
+  // Ctrl+L로 찾을 지난 보고서 폴더. 정하지 않으면 문서가 있는 폴더를 씀
+  void set_reports_folder(std::string folder);
+  // Ctrl+L로 연 비슷한 기록 창이 열려 있으면 true
+  bool similar_open() const { return similar_open_; }
+  const std::vector<SimilarRecord>& similar() const { return similar_; }
+  std::size_t similar_selected() const { return similar_selected_; }
+
  private:
   // 키 하나에 맞는 일을 함. 끝내야 하면 false
   bool Dispatch(const Key& key);
@@ -71,6 +80,16 @@ class Editor {
   void ReplaceAll();
   // 찾기·바꾸기 입력을 상태 표시줄 안내로 만듦
   std::string SearchPrompt() const;
+  // 커서가 있는 문단과 비슷한 지난 기록을 찾아 아래 창에 보여 줌
+  void OpenSimilar();
+  // 비슷한 기록 창이 열려 있을 때 누른 키를 처리함. 창에서 쓰지 않는 키면
+  // 창을 닫고 false를 반환해 평소처럼 처리하게 함
+  bool DispatchSimilar(const Key& key);
+  // 고른 기록을 커서가 있는 문단 아래에 출처와 함께 인용해 넣음
+  void InsertSimilar();
+  void CloseSimilar();
+  // 비슷한 기록 창의 화면 줄들 (화면 폭 cols, 최대 max_rows줄)
+  std::vector<std::string> SimilarPane(int cols, int max_rows) const;
   void StartJournal();
   // 버퍼에 모인 변경을 입력 기록에 덧붙임
   void FlushJournal();
@@ -109,6 +128,11 @@ class Editor {
   bool editing_replacement_ = false;  // true면 입력한 글이 바꿀 글에 들어감
   // 찾을 글과 바꿀 글을 입력할 때 쓰는 한글 조합기
   HangulComposer query_composer_;
+  std::string reports_folder_;
+  std::unique_ptr<ReportAssistant> assistant_;  // 처음 Ctrl+L을 누를 때 만듦
+  bool similar_open_ = false;
+  std::vector<SimilarRecord> similar_;
+  std::size_t similar_selected_ = 0;
   bool hangul_mode_ = true;  // true면 영문 키를 두벌식 한글로 조합함
   bool modified_ = false;
   bool quit_pending_ = false;  // 저장하지 않고 끝내려 할 때 한 번 더 묻기 위함

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <memory>
 #include <system_error>
@@ -17,12 +18,14 @@ namespace terdoc {
 namespace {
 
 constexpr char kHelp[] =
-    "Ctrl+S 저장 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | Ctrl+K 한/영 | "
-    "Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
+    "Ctrl+S 저장 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | Ctrl+L 비슷한 기록 | "
+    "Ctrl+K 한/영 | Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr char kReplaceHelp[] =
     "Tab 칸 바꿈 | Enter 바꾸고 다음 | Ctrl+A 모두 | Esc 끝";
+constexpr char kSimilarHelp[] = "↑↓ 고르기 | Enter 인용 넣기 | Esc 닫기";
 constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
+constexpr std::size_t kSimilarCount = 3;  // Ctrl+L로 보여 줄 기록 수
 
 bool IsMovement(KeyType type) {
   switch (type) {
@@ -100,9 +103,70 @@ std::string FileName(const std::string& path) {
   return slash == std::string::npos ? path : path.substr(slash + 1);
 }
 
+// 문서가 있는 폴더. 경로에 폴더가 없으면 지금 폴더(".")
+std::string FolderOf(const std::string& path) {
+  const std::size_t slash = path.find_last_of("/\\");
+  if (slash == std::string::npos) return ".";
+  return slash == 0 ? path.substr(0, 1) : path.substr(0, slash);
+}
+
+bool IsBlankLine(const std::u32string& text, std::size_t begin,
+                 std::size_t end) {
+  for (std::size_t i = begin; i < end; ++i) {
+    if (text[i] != U' ' && text[i] != U'\t' && text[i] != U'\r') return false;
+  }
+  return true;
+}
+
+// 커서가 있는 문단(빈 줄로 나뉜 줄들)의 범위 [begin, end).
+// 커서가 빈 줄에 있으면 begin == end
+void ParagraphAt(const std::u32string& text, std::size_t position,
+                 std::size_t& begin, std::size_t& end) {
+  begin = LineStart(text, position);
+  end = LineEnd(text, position);
+  if (IsBlankLine(text, begin, end)) {
+    end = begin;
+    return;
+  }
+  while (begin > 0) {
+    const std::size_t previous = LineStart(text, begin - 1);
+    if (IsBlankLine(text, previous, begin - 1)) break;
+    begin = previous;
+  }
+  while (end < text.size()) {
+    const std::size_t next = LineEnd(text, end + 1);
+    if (IsBlankLine(text, end + 1, next)) break;
+    end = next;
+  }
+}
+
+// 여러 줄 글을 한 줄로 보여 줌 (줄바꿈은 " / ")
+std::string OneLine(const std::string& text) {
+  std::string out;
+  for (char ch : text) {
+    if (ch == '\r') continue;
+    out += ch == '\n' ? std::string(" / ") : std::string(1, ch);
+  }
+  return out;
+}
+
+std::string Score(double score) {
+  char buffer[32];
+  std::snprintf(buffer, sizeof(buffer), "%.2f", score);
+  return buffer;
+}
+
 }  // namespace
 
-Editor::Editor(std::string path) : path_(std::move(path)), message_(kHelp) {}
+Editor::Editor(std::string path)
+    : path_(std::move(path)),
+      reports_folder_(FolderOf(path_)),
+      message_(kHelp) {}
+
+void Editor::set_reports_folder(std::string folder) {
+  reports_folder_ = std::move(folder);
+  assistant_.reset();  // 다음 Ctrl+L에서 새 폴더로 다시 색인함
+}
 
 bool Editor::Open(std::string& error) {
   std::u32string text;
@@ -211,6 +275,7 @@ bool Editor::Dispatch(const Key& key) {
     DispatchSearch(key);
     return true;
   }
+  if (similar_open_ && DispatchSimilar(key)) return true;
   // 위아래로 이어서 움직일 때만 처음 칸을 기억함
   const bool vertical = key.type == KeyType::kUp ||
                         key.type == KeyType::kDown ||
@@ -264,6 +329,7 @@ bool Editor::Dispatch(const Key& key) {
         message_ = SearchPrompt();
       }
       if (key.ch == 'G') Find(true);  // 지난번에 찾은 글을 다음에서 찾음
+      if (key.ch == 'L') OpenSimilar();
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
       if (key.ch == 'C' || key.ch == 'X') Copy(key.ch == 'X');
       if (key.ch == 'V') Paste();
@@ -516,6 +582,115 @@ void Editor::Find(bool forward) {
   }
 }
 
+void Editor::OpenSimilar() {
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  const std::u32string text = buffer_.Text();
+  ParagraphAt(text, cursor_, begin, end);
+  if (begin == end) {
+    message_ = "지금 문단이 비어 있음. 문단 안에서 Ctrl+L을 누름";
+    return;
+  }
+  if (!assistant_) {
+    assistant_ =
+        std::make_unique<ReportAssistant>(reports_folder_, FileName(path_));
+  }
+  std::string error;
+  similar_ = assistant_->FindSimilar(ToUtf8(text.substr(begin, end - begin)),
+                                     kSimilarCount, error);
+  similar_selected_ = 0;
+  if (!error.empty()) {
+    message_ = error;
+    return;
+  }
+  if (similar_.empty()) {
+    message_ = "비슷한 지난 기록이 없음 (" + reports_folder_ + ")";
+    return;
+  }
+  similar_open_ = true;
+  message_ = "비슷한 기록 " + std::to_string(similar_.size()) + "개 | " +
+             kSimilarHelp;
+}
+
+bool Editor::DispatchSimilar(const Key& key) {
+  switch (key.type) {
+    case KeyType::kUp:
+      if (similar_selected_ > 0) --similar_selected_;
+      break;
+    case KeyType::kDown:
+      if (similar_selected_ + 1 < similar_.size()) ++similar_selected_;
+      break;
+    case KeyType::kEnter:
+      InsertSimilar();
+      return true;
+    case KeyType::kEscape:
+      CloseSimilar();
+      message_ = "비슷한 기록 창을 닫음";
+      return true;
+    case KeyType::kCtrl:
+      if (key.ch == 'L') {
+        CloseSimilar();
+        message_ = "비슷한 기록 창을 닫음";
+        return true;
+      }
+      CloseSimilar();
+      return false;
+    default:
+      CloseSimilar();  // 다른 키는 창을 닫고 평소처럼 처리함
+      return false;
+  }
+  message_ = std::to_string(similar_selected_ + 1) + "/" +
+             std::to_string(similar_.size()) + "번째 기록 | " + kSimilarHelp;
+  return true;
+}
+
+void Editor::InsertSimilar() {
+  CommitComposing();
+  ClearSelection();
+  const SimilarRecord record = similar_[similar_selected_];
+  CloseSimilar();
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  ParagraphAt(buffer_.Text(), cursor_, begin, end);
+  // 문단 사이에 넣으므로 빈 줄을 하나 두고 넣음. 한 번의 되돌리기로 지움
+  const std::vector<CodePoint> quote = DecodeUtf8("\n\n" + QuoteRecord(record));
+  history_.Seal();
+  cursor_ = end;
+  Insert(std::u32string(quote.begin(), quote.end()));
+  history_.Seal();
+  message_ = "인용함: " + record.source + " " +
+             std::to_string(record.paragraph) + "번 문단 | Ctrl+Z 되돌리기";
+}
+
+void Editor::CloseSimilar() {
+  similar_open_ = false;
+  similar_.clear();
+  similar_selected_ = 0;
+}
+
+std::vector<std::string> Editor::SimilarPane(int cols, int max_rows) const {
+  std::vector<std::string> lines;
+  if (!similar_open_ || max_rows <= 0) return lines;
+  lines.push_back(FitWidth("── 비슷한 지난 기록 (" + reports_folder_ + ") ──",
+                           cols));
+  for (std::size_t i = 0; i < similar_.size(); ++i) {
+    const SimilarRecord& record = similar_[i];
+    const bool selected = i == similar_selected_;
+    const std::string title = FitWidth(
+        std::string(selected ? "▶ " : "  ") + std::to_string(i + 1) + ". " +
+            record.source + " " + std::to_string(record.paragraph) +
+            "번 문단 (점수 " + Score(record.score) + ")",
+        cols);
+    lines.push_back(selected ? ansi::Reverse() + title + ansi::Reset()
+                             : title);
+    lines.push_back("    " + FitWidth(OneLine(record.text), cols - 4));
+  }
+  if (static_cast<int>(lines.size()) > max_rows) {
+    lines.resize(static_cast<std::size_t>(max_rows));
+  }
+  return lines;
+}
+
 bool Editor::Selection(std::size_t& begin, std::size_t& end) const {
   if (!anchor_ || *anchor_ == cursor_) return false;
   begin = std::min(*anchor_, cursor_);
@@ -630,8 +805,12 @@ void Editor::MoveVertically(int lines) {
 }
 
 Editor::View Editor::Draw(ScreenSize size) {
-  const int text_rows = std::max(1, size.rows - 1);
   const int cols = std::max(10, size.cols);
+  // 비슷한 기록 창은 상태 표시줄 위에 두고, 문서 줄을 적어도 1줄 남김
+  const std::vector<std::string> pane =
+      SimilarPane(cols, std::max(0, size.rows - 2));
+  const int text_rows =
+      std::max(1, size.rows - 1 - static_cast<int>(pane.size()));
 
   // 조합 중인 글자는 버퍼에 넣지 않고 커서 자리에 끼워서 보여 줌
   std::u32string shown = buffer_.Text();
@@ -679,6 +858,7 @@ Editor::View Editor::Draw(ScreenSize size) {
     }
     view.lines.push_back(line);
   }
+  view.lines.insert(view.lines.end(), pane.begin(), pane.end());
   view.lines.push_back(StatusBar(cols));
   view.cursor_row = static_cast<int>(cursor_row - top_row_) + 1;
   view.cursor_col =

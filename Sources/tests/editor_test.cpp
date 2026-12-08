@@ -575,3 +575,70 @@ TEST(Editor, ReplacesAllAndUndoesAtOnce) {
   editor.HandleKey(Key::Ctrl('Z'));
   EXPECT_EQ(editor.Text(), std::string("disk full\ndisk slow\nno disk"));
 }
+
+namespace {
+
+// 지난 보고서 2개와 편집할 문서가 있는 폴더
+std::string MakeReportFolder() {
+  const std::filesystem::path folder =
+      std::filesystem::temp_directory_path() / "terdoc_editor_reports";
+  std::filesystem::remove_all(folder);
+  std::filesystem::create_directories(folder);
+  std::string error;
+  terdoc::SaveDocument((folder / "disk.tdoc").u8string(),
+                       U"증상\n디스크가 꽉 차서 로그를 쓰지 못함\n\n"
+                       U"조치\n지난 로그를 압축함",
+                       error);
+  terdoc::SaveDocument((folder / "cert.tdoc").u8string(),
+                       U"인증서가 만료되어 로그인이 안 됨", error);
+  return folder.u8string();
+}
+
+}  // namespace
+
+TEST(Editor, CtrlLShowsSimilarRecordsAndQuotesOne) {
+  const std::string folder = MakeReportFolder();
+  Editor editor(folder + "/지금.tdoc");
+  Type(editor, "디스크가 꽉 참");
+  editor.HandleKey(Key::Ctrl('L'));
+  EXPECT_TRUE(editor.similar_open());
+  EXPECT_EQ(editor.similar().size(), std::size_t{1});
+  if (editor.similar().empty()) return;
+  EXPECT_EQ(editor.similar()[0].source, std::string("disk.tdoc"));
+
+  const Editor::View view = editor.Draw({10, 60});
+  EXPECT_EQ(view.lines.size(), std::size_t{10});
+  EXPECT_TRUE(Contains(view.lines[6], "비슷한 지난 기록"));
+  EXPECT_TRUE(Contains(view.lines[7], "1. disk.tdoc 1번 문단"));
+  EXPECT_TRUE(Contains(view.lines[8], "디스크가 꽉 차서"));
+
+  Press(editor, KeyType::kEnter);  // 고른 기록을 인용해 넣음
+  EXPECT_FALSE(editor.similar_open());
+  EXPECT_EQ(editor.Text(),
+            std::string("디스크가 꽉 참\n\n> 증상\n> 디스크가 꽉 차서 로그를 "
+                        "쓰지 못함\n> (출처: disk.tdoc 1번 문단)"));
+  editor.HandleKey(Key::Ctrl('Z'));  // 인용은 한 번에 되돌림
+  EXPECT_EQ(editor.Text(), std::string("디스크가 꽉 참"));
+  std::filesystem::remove_all(std::filesystem::u8path(folder));
+}
+
+TEST(Editor, CtrlLNeedsParagraphAndClosesOnOtherKeys) {
+  const std::string folder = MakeReportFolder();
+  Editor editor(folder + "/지금.tdoc");
+  editor.HandleKey(Key::Ctrl('L'));
+  EXPECT_FALSE(editor.similar_open());
+  EXPECT_TRUE(Contains(editor.message(), "문단이 비어 있음"));
+
+  Type(editor, "인증서 만료");
+  editor.HandleKey(Key::Ctrl('L'));
+  EXPECT_TRUE(editor.similar_open());
+  Type(editor, "!");  // 창에서 쓰지 않는 키는 창을 닫고 그대로 입력됨
+  EXPECT_FALSE(editor.similar_open());
+  EXPECT_EQ(editor.Text(), std::string("인증서 만료!"));
+
+  editor.set_reports_folder(folder + "/없는폴더");
+  editor.HandleKey(Key::Ctrl('L'));
+  EXPECT_FALSE(editor.similar_open());
+  EXPECT_TRUE(Contains(editor.message(), "폴더를 열 수 없음"));
+  std::filesystem::remove_all(std::filesystem::u8path(folder));
+}

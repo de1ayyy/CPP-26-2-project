@@ -53,7 +53,9 @@ void PrintUsage() {
       << "  Shift+방향키 또는 Ctrl+B 블록 선택  Ctrl+A 전체 선택\n"
       << "  Ctrl+C 복사  Ctrl+X 잘라내기  Ctrl+V 붙여넣기\n"
       << "  Ctrl+F 찾기 (Enter·↓ 다음, ↑ 이전, Esc 끝)  Ctrl+G 다음 찾기\n"
-      << "  Ctrl+R 바꾸기 (Tab 칸 바꿈, Enter 바꾸고 다음, Ctrl+A 모두 바꾸기)\n";
+      << "  Ctrl+R 바꾸기 (Tab 칸 바꿈, Enter 바꾸고 다음, Ctrl+A 모두 바꾸기)\n"
+      << "  Ctrl+L 지금 문단과 비슷한 지난 기록 3개 (문서가 있는 폴더에서 찾음,\n"
+      << "         ↑↓ 고르기, Enter 출처와 함께 인용 넣기, Esc 닫기)\n";
 }
 
 // 누른 키를 한 줄로 설명함. 글자는 코드 포인트와 화면 폭도 함께 보여 줌.
