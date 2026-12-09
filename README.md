@@ -20,7 +20,7 @@ C++프로그래밍 및 실습 개인 프로젝트 (243135 윤지연). 보고서�
 | 저장 | .tdoc 저장·열기, 입력 기록과 강제 종료 후 복구 | 완료 |
 | 보고서 도구 | 찾기(다음·이전), 바꾸기·모두 바꾸기 | 완료 |
 | AI 도우미 | 비슷한 장애 찾기(음절 2-gram, BM25, 초성), 장애 유형 분류(DNN, 나이브 베이즈와 비교) | 명령줄 완료, 편집기 연결은 12/7~12/9 |
-| 품질 | 자체 테스트 163개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
+| 품질 | 자체 테스트 170개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
 
 ## 폴더 구조
 
@@ -105,6 +105,7 @@ make가 없으면 `build_windows.bat`을 실행합니다. 결과는 `build\terdo
 |---|---|
 | `Ctrl+S` / `Ctrl+Q` | 저장 / 끝내기 (저장하지 않았으면 한 번 더 누름) |
 | `Ctrl+K` | 한/영 전환 |
+| `Ctrl+T` | 장애 보고서 양식을 넣음(제목, 일시, 장비, 유형, 영향과 증상·원인·조치·재발 방지 칸). 일시는 지금 시각, 장비는 이 컴퓨터 이름, 유형은 아래 분류로 채움. 글이 있으면 맨 위에 머리만 넣고, 양식이 이미 있으면 유형 칸만 다시 채움 |
 | 방향키, `Home`/`End`, `PgUp`/`PgDn`, `Ctrl+Home`/`Ctrl+End` | 커서 이동 |
 | `Shift+방향키` 또는 `Ctrl+B` | 블록 선택 (`Ctrl+A` 전체 선택) |
 | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | 복사 / 잘라내기 / 붙여넣기 |
@@ -157,7 +158,7 @@ make가 없으면 `build_windows.bat`을 실행합니다. 결과는 `build\terdo
 ## 테스트
 
 ```bash
-make test                                 # 전체 테스트 (163개)
+make test                                 # 전체 테스트 (170개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식(입력), 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
@@ -180,10 +181,11 @@ make asan                                 # AddressSanitizer로 메모리 오류
 | HangulComposer | 8 | 두벌식 조합, 겹받침, 받침 이동, 자모 지우기 |
 | PieceTable | 7 | 넣기·지우기, 조각 이어 붙이기, 변경 기록 |
 | CursorMotion, Screen | 8 | 커서 이동, 바뀐 줄만 다시 그리기 |
-| Editor | 30 | 키 입력부터 화면까지, 블록·복사·되돌리기·찾기·바꾸기, 비슷한 기록 창, 유형 표시 |
+| Editor | 32 | 키 입력부터 화면까지, 블록·복사·되돌리기·찾기·바꾸기, 비슷한 기록 창, 유형 표시, 보고서 양식 |
 | EditCommand | 7 | 되돌리기 명령 객체 |
 | DocumentFile, InputJournal, JournalWriter, JournalReplay | 19 | 저장·열기, 입력 기록, 강제 종료 후 복구 |
 | TextSearch | 6 | 찾기 다음·이전·개수 |
+| ReportTemplate | 5 | 장애 보고서 양식, 시각 형식, 장비 이름, 유형 칸(0.5 미만이면 후보), 머리 칸 찾기 |
 | Tokenizer | 8 | 음절 2-gram, 영문 소문자, 초성 |
 | SearchIndex | 11 | 문단 나누기, 역색인, TF·TF-IDF(수업 예제 값), BM25, 초성 검색 |
 | Metrics | 3 | P@k, Recall@k, 역순위, 정확도, F1, 혼동 행렬 |

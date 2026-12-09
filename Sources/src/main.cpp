@@ -51,6 +51,8 @@ void PrintUsage() {
       << "                      문장의 장애 유형 분류\n"
       << "편집 키:\n"
       << "  Ctrl+S 저장  Ctrl+Q 끝내기  Ctrl+K 한/영 전환\n"
+      << "  Ctrl+T 장애 보고서 양식 (일시, 장비 이름, 유형을 채움.\n"
+      << "         양식이 이미 있으면 유형 칸만 다시 채움)\n"
       << "  Ctrl+Z 되돌리기  Ctrl+Y 다시 실행\n"
       << "  Shift+방향키 또는 Ctrl+B 블록 선택  Ctrl+A 전체 선택\n"
       << "  Ctrl+C 복사  Ctrl+X 잘라내기  Ctrl+V 붙여넣기\n"

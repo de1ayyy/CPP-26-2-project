@@ -74,6 +74,10 @@ class Editor {
   // 지금 문서의 유형 글 (예: "유형 디스크 83%"). 모델이 없거나 문서가 비면 ""
   std::string TypeLabel();
 
+  // Ctrl+T 장애 보고서 양식에 넣을 시각과 장비 이름을 정함 (테스트용).
+  // 비워 두면 지금 시각과 이 컴퓨터 이름을 씀
+  void set_report_source(std::string time, std::string host);
+
  private:
   // 키 하나에 맞는 일을 함. 끝내야 하면 false
   bool Dispatch(const Key& key);
@@ -97,6 +101,10 @@ class Editor {
   void CloseSimilar();
   // 비슷한 기록 창의 화면 줄들 (화면 폭 cols, 최대 max_rows줄)
   std::vector<std::string> SimilarPane(int cols, int max_rows) const;
+  // 모델 파일을 처음 한 번 읽어 분류기를 돌려줌. 모델이 없으면 nullptr
+  TypeGuesser* Guesser();
+  // 장애 보고서 양식을 넣음. 이미 양식이 있으면 유형 칸만 다시 채움
+  void InsertReportForm();
   void StartJournal();
   // 버퍼에 모인 변경을 입력 기록에 덧붙임
   void FlushJournal();
@@ -146,6 +154,8 @@ class Editor {
   std::unique_ptr<TypeGuesser> guesser_;  // 모델을 읽었을 때만 있음
   std::string classified_text_;  // 마지막으로 분류한 문서 (같으면 다시 안 함)
   std::string type_label_;
+  std::string report_time_;  // 비면 지금 시각
+  std::string report_host_;  // 비면 이 컴퓨터 이름
   bool hangul_mode_ = true;  // true면 영문 키를 두벌식 한글로 조합함
   bool modified_ = false;
   bool quit_pending_ = false;  // 저장하지 않고 끝내려 할 때 한 번 더 묻기 위함

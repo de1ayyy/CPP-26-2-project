@@ -687,3 +687,69 @@ TEST(Editor, StatusBarShowsDocumentType) {
   EXPECT_EQ(no_model.TypeLabel(), std::string(""));
   EXPECT_FALSE(Contains(no_model.message(), "모델"));
 }
+
+TEST(Editor, CtrlTInsertsReportFormAndUndoesAtOnce) {
+  Editor editor("문서.tdoc");
+  editor.set_report_source("2026-12-09 20:26", "web-03");
+  editor.HandleKey(Key::Ctrl('T'));
+  EXPECT_TRUE(Contains(editor.Text(), "일시: 2026-12-09 20:26 ~ \n"));
+  EXPECT_TRUE(Contains(editor.Text(), "장비: web-03\n유형: \n"));
+  EXPECT_TRUE(Contains(editor.Text(), "\n재발 방지\n"));
+  EXPECT_TRUE(editor.modified());
+  Type(editor, "fhrm");  // 커서는 "제목: " 뒤
+  EXPECT_EQ(editor.Text().substr(0, 14), std::string("제목: 로그"));
+  editor.HandleKey(Key::Ctrl('Z'));  // 제목 입력 되돌리기
+  editor.HandleKey(Key::Ctrl('Z'));  // 양식 전체를 한 번에 되돌림
+  EXPECT_EQ(editor.Text(), std::string(""));
+}
+
+TEST(Editor, CtrlTPutsHeaderAboveTextAndFillsType) {
+  terdoc::MlpOptions options;
+  options.buckets = 128;
+  options.hidden = 16;
+  options.epochs = 60;
+  options.batch_size = 3;
+  options.learning_rate = 0.01;
+  terdoc::MlpClassifier mlp(options);
+  mlp.Train({{"디스크 용량 부족", 0},
+             {"디스크가 가득 참", 0},
+             {"로그로 디스크 공간 없음", 0},
+             {"메모리 누수 발생", 1},
+             {"메모리 부족으로 종료", 1},
+             {"힙 메모리 증가", 1}},
+            2);
+  const std::string model = TempPath("terdoc_editor_form_model.bin");
+  std::string error;
+  EXPECT_TRUE(mlp.Save(model, {"디스크", "메모리"}, error));
+
+  Editor editor("문서.tdoc");
+  editor.set_model_path(model);
+  editor.set_report_source("2026-12-09 20:26", "db-01");
+  Type(editor, "eltmzm rhdrks qnwhr");
+  EXPECT_EQ(editor.Text(), std::string("디스크 공간 부족"));
+  editor.HandleKey(Key::Ctrl('T'));
+  const std::string text = editor.Text();
+  EXPECT_TRUE(Contains(text, "장비: db-01\n유형: 디스크\n영향: \n\n"
+                             "디스크 공간 부족"));
+  EXPECT_FALSE(Contains(text, "재발 방지"));  // 글이 있으면 머리만 넣음
+
+  // 양식이 이미 있으면 유형 칸만 지금 문서로 다시 채움
+  Press(editor, KeyType::kEnd);
+  editor.HandleKey(Key::CtrlOf(KeyType::kEnd));
+  Type(editor, " ");
+  editor.HandleKey(Key::Ctrl('T'));
+  EXPECT_TRUE(Contains(editor.message(), "유형 칸을 채움"));
+  EXPECT_EQ(editor.Text().find("유형:"), editor.Text().rfind("유형:"));
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_TRUE(Contains(editor.Text(), "유형: 디스크\n"));
+  std::filesystem::remove(std::filesystem::u8path(model));
+
+  // 모델이 없으면 양식은 넣되 유형 칸은 비우고, 다시 누르면 알림
+  Editor no_model("문서.tdoc");
+  no_model.set_report_source("2026-12-09 20:26", "db-01");
+  Type(no_model, "eltmzm");
+  no_model.HandleKey(Key::Ctrl('T'));
+  EXPECT_TRUE(Contains(no_model.Text(), "유형: \n"));
+  no_model.HandleKey(Key::Ctrl('T'));
+  EXPECT_TRUE(Contains(no_model.message(), "유형을 정할 모델이 없음"));
+}

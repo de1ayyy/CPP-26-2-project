@@ -10,6 +10,7 @@
 
 #include "edit/cursor_motion.h"
 #include "edit/journal_replay.h"
+#include "edit/report_template.h"
 #include "edit/text_search.h"
 #include "file/document_file.h"
 #include "text/utf8.h"
@@ -18,8 +19,8 @@ namespace terdoc {
 namespace {
 
 constexpr char kHelp[] =
-    "Ctrl+S 저장 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | Ctrl+L 비슷한 기록 | "
-    "Ctrl+K 한/영 | Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
+    "Ctrl+S 저장 | Ctrl+T 보고서 양식 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | "
+    "Ctrl+L 비슷한 기록 | Ctrl+K 한/영 | Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr char kReplaceHelp[] =
     "Tab 칸 바꿈 | Enter 바꾸고 다음 | Ctrl+A 모두 | Esc 끝";
@@ -171,8 +172,8 @@ void Editor::set_model_path(std::string path) {
   type_label_.clear();
 }
 
-std::string Editor::TypeLabel() {
-  if (model_path_.empty()) return "";
+TypeGuesser* Editor::Guesser() {
+  if (model_path_.empty()) return nullptr;
   if (!model_tried_) {
     model_tried_ = true;
     guesser_ = std::make_unique<TypeGuesser>();
@@ -187,14 +188,84 @@ std::string Editor::TypeLabel() {
       }
     }
   }
-  if (!guesser_) return "";
+  return guesser_.get();
+}
+
+std::string Editor::TypeLabel() {
+  TypeGuesser* guesser = Guesser();
+  if (!guesser) return "";
   const std::string text = ToUtf8(buffer_.Text());
   if (text.find_first_not_of(" \t\r\n") == std::string::npos) return "";
   if (text != classified_text_) {
     classified_text_ = text;
-    type_label_ = DescribeType(guesser_->Guess(text));
+    type_label_ = DescribeType(guesser->Guess(text));
   }
   return type_label_;
+}
+
+void Editor::set_report_source(std::string time, std::string host) {
+  report_time_ = std::move(time);
+  report_host_ = std::move(host);
+}
+
+void Editor::InsertReportForm() {
+  CommitComposing();
+  ClearSelection();
+  const std::u32string text = buffer_.Text();
+  const std::string utf8 = ToUtf8(text);
+  const bool blank = utf8.find_first_not_of(" \t\r\n") == std::string::npos;
+  std::string type;
+  if (TypeGuesser* guesser = Guesser(); guesser && !blank) {
+    type = ReportTypeValue(guesser->Guess(utf8));
+  }
+  const std::vector<CodePoint> type_chars = DecodeUtf8(type);
+  const std::u32string type_text(type_chars.begin(), type_chars.end());
+
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  if (FindHeaderField(text, U"유형", begin, end)) {
+    // 이미 양식이 있음: 지금 문서로 다시 분류해 유형 칸만 바꿈
+    if (type.empty()) {
+      message_ = "유형을 정할 모델이 없음 (" +
+                 (model_path_.empty() ? std::string("model.bin")
+                                      : model_path_) +
+                 ", --train으로 만듦)";
+      return;
+    }
+    // 바꾸기 명령 하나로 바꿔 한 번의 되돌리기로 되돌림
+    history_.Seal();
+    cursor_ = history_.Execute(
+        std::make_unique<ReplaceCommand>(std::vector<std::size_t>{begin},
+                                         text.substr(begin, end - begin),
+                                         type_text),
+        buffer_);
+    history_.Seal();
+    modified_ = true;
+    message_ = "유형 칸을 채움: " + type + " | Ctrl+Z 되돌리기";
+    return;
+  }
+
+  ReportFields fields;
+  fields.time = report_time_.empty() ? CurrentReportTime() : report_time_;
+  fields.host = report_host_.empty() ? HostName() : report_host_;
+  fields.type = type;
+  // 빈 문서에는 전체 양식, 글이 있으면 맨 위에 머리만 넣고 글은 아래에 둠
+  const std::vector<CodePoint> chars =
+      DecodeUtf8(blank ? ReportTemplate(fields) : ReportHeader(fields));
+  const std::u32string form(chars.begin(), chars.end());
+  history_.Seal();
+  if (blank && !text.empty()) {  // 공백뿐인 문서는 양식으로 바꿈
+    history_.Execute(std::make_unique<ReplaceCommand>(
+                         std::vector<std::size_t>{0}, text, form),
+                     buffer_);
+    modified_ = true;
+  } else {
+    cursor_ = 0;
+    Insert(form);
+  }
+  history_.Seal();
+  cursor_ = 4;  // "제목: " 뒤에서 바로 입력함
+  message_ = "보고서 양식을 넣음 | 제목부터 입력함 | Ctrl+Z 되돌리기";
 }
 
 void Editor::set_reports_folder(std::string folder) {
@@ -364,6 +435,7 @@ bool Editor::Dispatch(const Key& key) {
       }
       if (key.ch == 'G') Find(true);  // 지난번에 찾은 글을 다음에서 찾음
       if (key.ch == 'L') OpenSimilar();
+      if (key.ch == 'T') InsertReportForm();
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
       if (key.ch == 'C' || key.ch == 'X') Copy(key.ch == 'X');
       if (key.ch == 'V') Paste();
