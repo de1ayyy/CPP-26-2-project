@@ -20,7 +20,7 @@ C++프로그래밍 및 실습 개인 프로젝트 (243135 윤지연). 보고서�
 | 저장 | .tdoc 저장·열기, 입력 기록과 강제 종료 후 복구 | 완료 |
 | 보고서 도구 | 찾기(다음·이전), 바꾸기·모두 바꾸기 | 완료 |
 | AI 도우미 | 비슷한 장애 찾기(음절 2-gram, BM25, 초성), 장애 유형 분류(DNN, 나이브 베이즈와 비교) | 명령줄 완료, 편집기 연결은 12/7~12/9 |
-| 품질 | 자체 테스트 170개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
+| 품질 | 자체 테스트 176개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
 
 ## 폴더 구조
 
@@ -109,6 +109,7 @@ make가 없으면 `build_windows.bat`을 실행합니다. 결과는 `build\terdo
 | 방향키, `Home`/`End`, `PgUp`/`PgDn`, `Ctrl+Home`/`Ctrl+End` | 커서 이동 |
 | `Shift+방향키` 또는 `Ctrl+B` | 블록 선택 (`Ctrl+A` 전체 선택) |
 | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | 복사 / 잘라내기 / 붙여넣기 |
+| `Ctrl+E` / `Ctrl+U` | 선택한 글을 굵게 / 밑줄. 본문에는 `**굵게**`, `__밑줄__`로 저장하고 화면에서는 표시를 흐리게, 안쪽 글을 굵게·밑줄로 보여 줌. 다시 누르면 끔(한 줄 안에서만) |
 | `Ctrl+Z` / `Ctrl+Y` | 되돌리기 / 다시 실행 |
 | `Ctrl+F` | 찾기: 글을 입력하고 `Enter`·`↓` 다음, `↑` 이전, `Esc` 끝. `Ctrl+G` 다음 찾기 |
 | `Ctrl+R` | 바꾸기: `Tab`으로 찾을 글과 바꿀 글 칸을 오가고, `Enter` 바꾸고 다음, `Ctrl+A` 모두 바꾸기 |
@@ -158,7 +159,7 @@ make가 없으면 `build_windows.bat`을 실행합니다. 결과는 `build\terdo
 ## 테스트
 
 ```bash
-make test                                 # 전체 테스트 (170개)
+make test                                 # 전체 테스트 (176개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식(입력), 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
@@ -181,10 +182,11 @@ make asan                                 # AddressSanitizer로 메모리 오류
 | HangulComposer | 8 | 두벌식 조합, 겹받침, 받침 이동, 자모 지우기 |
 | PieceTable | 7 | 넣기·지우기, 조각 이어 붙이기, 변경 기록 |
 | CursorMotion, Screen | 8 | 커서 이동, 바뀐 줄만 다시 그리기 |
-| Editor | 32 | 키 입력부터 화면까지, 블록·복사·되돌리기·찾기·바꾸기, 비슷한 기록 창, 유형 표시, 보고서 양식 |
+| Editor | 34 | 키 입력부터 화면까지, 블록·복사·되돌리기·찾기·바꾸기, 비슷한 기록 창, 유형 표시, 보고서 양식, 굵게·밑줄 |
 | EditCommand | 7 | 되돌리기 명령 객체 |
 | DocumentFile, InputJournal, JournalWriter, JournalReplay | 19 | 저장·열기, 입력 기록, 강제 종료 후 복구 |
 | TextSearch | 6 | 찾기 다음·이전·개수 |
+| TextFormat | 4 | 굵게·밑줄 표시 짝 찾기(한 줄 안), 켜기·끄기, 잘못된 선택 |
 | ReportTemplate | 5 | 장애 보고서 양식, 시각 형식, 장비 이름, 유형 칸(0.5 미만이면 후보), 머리 칸 찾기 |
 | Tokenizer | 8 | 음절 2-gram, 영문 소문자, 초성 |
 | SearchIndex | 11 | 문단 나누기, 역색인, TF·TF-IDF(수업 예제 값), BM25, 초성 검색 |

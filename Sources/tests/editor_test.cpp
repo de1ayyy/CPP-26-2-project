@@ -427,6 +427,53 @@ TEST(Editor, DrawsSelectionReversed) {
   EXPECT_EQ(view.lines[1], std::string("\x1b[7m45\x1b[27m6"));
 }
 
+TEST(Editor, TogglesBoldOnSelectionAndDrawsIt) {
+  Editor editor("문서.tdoc");
+  Type(editor, "123456");
+  Press(editor, KeyType::kLeft, 2);
+  editor.HandleKey(Key::ShiftOf(KeyType::kLeft));
+  editor.HandleKey(Key::ShiftOf(KeyType::kLeft));
+  editor.HandleKey(Key::Ctrl('E'));
+  EXPECT_EQ(editor.Text(), std::string("12**34**56"));
+  EXPECT_EQ(editor.SelectedText(), std::string("34"));  // 같은 글을 다시 선택
+  EXPECT_TRUE(Contains(editor.message(), "굵게 켬"));
+  // 표시는 흐리게(2), 안쪽은 굵게(1). 선택한 34는 반전(7)
+  const Editor::View view = editor.Draw({5, 20});
+  EXPECT_EQ(view.lines[0],
+            std::string("12\x1b[2m**\x1b[7m\x1b[22m\x1b[1m34\x1b[27m"
+                        "\x1b[22m\x1b[2m**\x1b[22m56"));
+  editor.HandleKey(Key::Ctrl('E'));  // 다시 누르면 끔
+  EXPECT_EQ(editor.Text(), std::string("123456"));
+  EXPECT_EQ(editor.SelectedText(), std::string("34"));
+  EXPECT_TRUE(Contains(editor.message(), "굵게 끔"));
+  editor.HandleKey(Key::Ctrl('Z'));  // 한 번에 하나씩 되돌림
+  EXPECT_EQ(editor.Text(), std::string("12**34**56"));
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.Text(), std::string("123456"));
+}
+
+TEST(Editor, UnderlinesWithinOneLineOnly) {
+  Editor editor("문서.tdoc");
+  editor.HandleKey(Key::Ctrl('U'));  // 선택이 없으면 안내만 함
+  EXPECT_TRUE(Contains(editor.message(), "먼저 선택함"));
+  Type(editor, "12");
+  Press(editor, KeyType::kEnter);
+  Type(editor, "34");
+  editor.HandleKey(Key::Ctrl('A'));  // 두 줄을 선택함
+  editor.HandleKey(Key::Ctrl('U'));
+  EXPECT_EQ(editor.Text(), std::string("12\n34"));
+  EXPECT_TRUE(Contains(editor.message(), "한 줄 안에서만"));
+  Press(editor, KeyType::kEnd);
+  editor.HandleKey(Key::ShiftOf(KeyType::kHome));
+  editor.HandleKey(Key::Ctrl('U'));
+  EXPECT_EQ(editor.Text(), std::string("12\n__34__"));
+  Press(editor, KeyType::kEnd);  // 선택을 풀고 줄 끝으로
+  const Editor::View view = editor.Draw({5, 20});
+  EXPECT_EQ(view.lines[1],
+            std::string("\x1b[2m__\x1b[22m\x1b[4m34\x1b[2m\x1b[24m__"
+                        "\x1b[22m"));
+}
+
 TEST(Editor, UndoesAndRedoesEdits) {
   Editor editor("문서.tdoc");
   Type(editor, "wkddo qhrhtj");  // 장애 보고서

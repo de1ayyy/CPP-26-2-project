@@ -11,6 +11,7 @@
 #include "edit/cursor_motion.h"
 #include "edit/journal_replay.h"
 #include "edit/report_template.h"
+#include "edit/text_format.h"
 #include "edit/text_search.h"
 #include "file/document_file.h"
 #include "text/utf8.h"
@@ -20,7 +21,8 @@ namespace {
 
 constexpr char kHelp[] =
     "Ctrl+S 저장 | Ctrl+T 보고서 양식 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | "
-    "Ctrl+L 비슷한 기록 | Ctrl+K 한/영 | Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
+    "Ctrl+L 비슷한 기록 | Ctrl+E 굵게 | Ctrl+U 밑줄 | Ctrl+K 한/영 | "
+    "Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr char kReplaceHelp[] =
     "Tab 칸 바꿈 | Enter 바꾸고 다음 | Ctrl+A 모두 | Esc 끝";
@@ -47,6 +49,31 @@ bool IsMovement(KeyType type) {
 std::string ToUtf8(const std::u32string& text) {
   std::string out;
   for (CodePoint ch : text) AppendUtf8(ch, out);
+  return out;
+}
+
+// 글자 밝기: 0 보통, 1 굵게, 2 흐리게(서식 표시). 표시 글자는 흐리게가 우선함
+int Intensity(std::uint8_t style) {
+  if ((style & kStyleMark) != 0) return 2;
+  return (style & kStyleBold) != 0 ? 1 : 0;
+}
+
+// 글자 서식을 from에서 to로 바꾸는 SGR 시퀀스. 같으면 빈 문자열.
+// 굵게(1)와 흐리게(2)는 함께 22로 끄므로, 밝기가 바뀌면 끄고 다시 켬
+std::string StyleChange(std::uint8_t from, std::uint8_t to) {
+  std::string out;
+  const int was = Intensity(from);
+  const int now = Intensity(to);
+  if (was != now) {
+    if (was != 0) out += "\x1b[22m";
+    if (now == 1) out += "\x1b[1m";
+    if (now == 2) out += "\x1b[2m";
+  }
+  const bool had_underline = (from & kStyleUnderline) != 0;
+  const bool has_underline = (to & kStyleUnderline) != 0;
+  if (had_underline != has_underline) {
+    out += has_underline ? "\x1b[4m" : "\x1b[24m";
+  }
   return out;
 }
 
@@ -436,6 +463,8 @@ bool Editor::Dispatch(const Key& key) {
       if (key.ch == 'G') Find(true);  // 지난번에 찾은 글을 다음에서 찾음
       if (key.ch == 'L') OpenSimilar();
       if (key.ch == 'T') InsertReportForm();
+      if (key.ch == 'E') ToggleStyle(kBoldMark);
+      if (key.ch == 'U') ToggleStyle(kUnderlineMark);
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
       if (key.ch == 'C' || key.ch == 'X') Copy(key.ch == 'X');
       if (key.ch == 'V') Paste();
@@ -636,6 +665,37 @@ void Editor::ReplaceCurrent() {
   modified_ = true;
   Find(true);
   message_ = message_ == "찾지 못함" ? "바꿈 | 더 없음" : "바꿈 | " + message_;
+}
+
+void Editor::ToggleStyle(const std::u32string& mark) {
+  const char* name = mark == kBoldMark ? "굵게" : "밑줄";
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  if (!Selection(begin, end)) {
+    message_ = std::string("서식을 넣을 글을 먼저 선택함 (Shift+방향키나 ") +
+               "Ctrl+B)";
+    return;
+  }
+  FormatEdit edit;
+  if (!ToggleFormat(buffer_.Text(), begin, end, mark, edit)) {
+    message_ = "서식은 한 줄 안에서만 넣음";
+    return;
+  }
+  // 바꾸기 명령 하나로 바꿔 한 번의 되돌리기로 되돌림
+  history_.Seal();
+  history_.Execute(
+      std::make_unique<ReplaceCommand>(
+          std::vector<std::size_t>{edit.position},
+          buffer_.Text().substr(edit.position, edit.length), edit.text),
+      buffer_);
+  history_.Seal();
+  modified_ = true;
+  // 같은 글을 다시 선택해 두어 바로 다른 서식을 더하거나 끌 수 있게 함
+  block_mode_ = false;
+  anchor_ = edit.select_begin;
+  cursor_ = edit.select_end;
+  message_ = std::string(name) + (edit.removed ? " 끔" : " 켬") +
+             " | Ctrl+Z 되돌리기";
 }
 
 void Editor::ReplaceAll() {
@@ -943,23 +1003,32 @@ Editor::View Editor::Draw(ScreenSize size) {
     select_begin = select_end = 0;
   }
 
+  // 서식 표시(**, __)는 흐리게, 그 안쪽 글은 굵게·밑줄로 보여 줌
+  const std::vector<std::uint8_t> styles = StyleMap(shown);
+
   View view;
   for (int screen_row = 0; screen_row < text_rows; ++screen_row) {
     const std::size_t index = top_row_ + static_cast<std::size_t>(screen_row);
     std::string line;
     if (index < rows.size()) {
       bool reversed = false;
+      std::uint8_t style = kStylePlain;  // 지금 켜 둔 서식
       for (std::size_t i = rows[index].begin; i < rows[index].end; ++i) {
         const bool selected = i >= select_begin && i < select_end;
         if (selected != reversed) {
           line += selected ? "\x1b[7m" : "\x1b[27m";
           reversed = selected;
         }
+        line += StyleChange(style, styles[i]);
+        style = styles[i];
         const bool underline = composing != 0 && i == cursor_;
-        if (underline) line += "\x1b[4m";  // 조합 중인 글자에 밑줄
+        if (underline && (style & kStyleUnderline) == 0) {
+          line += "\x1b[4m";  // 조합 중인 글자에 밑줄
+        }
         AppendUtf8(shown[i], line);
-        if (underline) line += "\x1b[24m";
+        if (underline && (style & kStyleUnderline) == 0) line += "\x1b[24m";
       }
+      line += StyleChange(style, kStylePlain);
       if (reversed) line += "\x1b[27m";
     }
     view.lines.push_back(line);

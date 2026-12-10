@@ -105,6 +105,8 @@ class Editor {
   TypeGuesser* Guesser();
   // 장애 보고서 양식을 넣음. 이미 양식이 있으면 유형 칸만 다시 채움
   void InsertReportForm();
+  // 선택한 글에 서식(굵게 **, 밑줄 __)을 켜거나 끔. 한 번에 되돌림
+  void ToggleStyle(const std::u32string& mark);
   void StartJournal();
   // 버퍼에 모인 변경을 입력 기록에 덧붙임
   void FlushJournal();
