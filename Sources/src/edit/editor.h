@@ -107,6 +107,8 @@ class Editor {
   void InsertReportForm();
   // 선택한 글에 서식(굵게 **, 밑줄 __)을 켜거나 끔. 한 번에 되돌림
   void ToggleStyle(const std::u32string& mark);
+  // 커서가 있는 문단의 정렬을 왼쪽 → 가운데 → 오른쪽 순서로 바꿈
+  void CycleAlign();
   void StartJournal();
   // 버퍼에 모인 변경을 입력 기록에 덧붙임
   void FlushJournal();

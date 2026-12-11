@@ -800,3 +800,43 @@ TEST(Editor, CtrlTPutsHeaderAboveTextAndFillsType) {
   no_model.HandleKey(Key::Ctrl('T'));
   EXPECT_TRUE(Contains(no_model.message(), "유형을 정할 모델이 없음"));
 }
+
+TEST(Editor, CtrlDCyclesParagraphAlign) {
+  Editor editor("문서.tdoc");
+  Type(editor, "wpahr");  // 제목
+  Press(editor, KeyType::kEnter);
+  Type(editor, "qhs");  // 본
+  Press(editor, KeyType::kUp);
+  editor.HandleKey(Key::Ctrl('D'));
+  EXPECT_EQ(editor.Text(), std::string("->제목<-\n본"));
+  EXPECT_TRUE(Contains(editor.message(), "정렬: 가운데"));
+  // 폭 20에서 "->제목<-"는 8칸이라 앞에 6칸을 비움. 표시는 흐리게
+  Editor::View view = editor.Draw({5, 20});
+  EXPECT_EQ(view.lines[0], std::string("      \x1b[2m->\x1b[22m제목"
+                                       "\x1b[2m<-\x1b[22m"));
+  EXPECT_EQ(view.lines[1], std::string("본"));  // 다음 문단은 그대로
+  // 위로 올라와 커서는 '제' 뒤: 6 + "->" 2칸 + '제' 2칸 다음
+  EXPECT_EQ(view.cursor_col, 11);
+  editor.HandleKey(Key::Ctrl('D'));
+  EXPECT_EQ(editor.Text(), std::string("->제목->\n본"));
+  view = editor.Draw({5, 20});
+  EXPECT_EQ(view.lines[0].substr(0, 13), std::string("            \x1b"));
+  editor.HandleKey(Key::Ctrl('D'));
+  EXPECT_EQ(editor.Text(), std::string("제목\n본"));
+  EXPECT_TRUE(Contains(editor.message(), "정렬: 왼쪽"));
+  Type(editor, "1");  // 커서가 본문 안에 남아 있음
+  EXPECT_EQ(editor.Text(), std::string("제1목\n본"));
+  editor.HandleKey(Key::Ctrl('Z'));
+  editor.HandleKey(Key::Ctrl('Z'));  // 정렬 바꾸기는 한 번에 하나씩 되돌림
+  EXPECT_EQ(editor.Text(), std::string("->제목->\n본"));
+}
+
+TEST(Editor, CentersEachWrappedRowOfParagraph) {
+  Editor editor("문서.tdoc");
+  Type(editor, "가나다라마바");  // 12칸, 폭 10이면 두 화면 줄
+  editor.HandleKey(Key::Ctrl('D'));
+  // "->가나다라" 10칸, "마바<-" 6칸이라 둘째 줄만 2칸 비움
+  const Editor::View view = editor.Draw({5, 10});
+  EXPECT_EQ(view.lines[0].substr(0, 4), std::string("\x1b[2m"));
+  EXPECT_EQ(view.lines[1].substr(0, 8), std::string("  마바"));
+}

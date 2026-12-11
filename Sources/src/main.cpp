@@ -58,6 +58,7 @@ void PrintUsage() {
       << "  Ctrl+C 복사  Ctrl+X 잘라내기  Ctrl+V 붙여넣기\n"
       << "  Ctrl+E 굵게  Ctrl+U 밑줄 (선택한 글을 **굵게**, __밑줄__로 표시.\n"
       << "         다시 누르면 끔)\n"
+      << "  Ctrl+D 문단 정렬 (왼쪽 → 가운데 ->글<- → 오른쪽 ->글->)\n"
       << "  Ctrl+F 찾기 (Enter·↓ 다음, ↑ 이전, Esc 끝)  Ctrl+G 다음 찾기\n"
       << "  Ctrl+R 바꾸기 (Tab 칸 바꿈, Enter 바꾸고 다음, Ctrl+A 모두 바꾸기)\n"
       << "  Ctrl+L 지금 문단과 비슷한 지난 기록 3개 (문서가 있는 폴더에서 찾음,\n"

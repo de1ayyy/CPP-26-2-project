@@ -95,3 +95,51 @@ TEST(TextFormat, AddsOtherFormatAndRejectsBadSelections) {
   EXPECT_FALSE(ToggleFormat(U"원\n인", 0, 3, kBoldMark, edit));  // 줄을 넘음
   EXPECT_FALSE(ToggleFormat(U"원인", 0, 5, kBoldMark, edit));  // 범위 밖
 }
+
+TEST(TextFormat, ReadsParagraphAlignFromArrows) {
+  using terdoc::Align;
+  using terdoc::AlignOf;
+  const std::u32string text = U"->제목<-\n->db-01->\n-> 조치\n-><-";
+  // 가운데: 앞뒤 화살표가 가운데를 가리킴, 본문은 "제목"
+  terdoc::LineAlign line = AlignOf(text, 0, 6);
+  EXPECT_TRUE(line.align == Align::kCenter);
+  EXPECT_EQ(line.content_begin, 2u);
+  EXPECT_EQ(line.content_end, 4u);
+  // 오른쪽: 둘 다 오른쪽을 가리킴
+  EXPECT_TRUE(AlignOf(text, 7, 16).align == Align::kRight);
+  // 앞에만 화살표가 있는 줄은 보통 글(왼쪽)
+  line = AlignOf(text, 17, 22);
+  EXPECT_TRUE(line.align == Align::kLeft);
+  EXPECT_EQ(line.content_begin, 17u);
+  EXPECT_EQ(line.content_end, 22u);
+  // 본문이 빈 가운데 줄
+  EXPECT_TRUE(AlignOf(text, 23, 27).align == Align::kCenter);
+  EXPECT_TRUE(AlignOf(U"->", 0, 2).align == Align::kLeft);  // 표시가 겹침
+  // 정렬 표시는 흐리게 보이는 표시 글자
+  EXPECT_EQ(Describe(U"->a**b**<-"), std::string("mm.mmbmmmm"));
+  EXPECT_TRUE(terdoc::NextAlign(Align::kRight) == Align::kLeft);
+}
+
+TEST(TextFormat, SetsParagraphAlignKeepingCursor) {
+  using terdoc::Align;
+  using terdoc::SetAlign;
+  FormatEdit edit;
+  // 둘째 줄 "원인"의 '인'(4) 앞에 커서: 가운데로 바꾸면 줄 앞뒤에 표시를 넣음
+  EXPECT_TRUE(SetAlign(U"제목\n원인", 4, Align::kCenter, edit));
+  EXPECT_EQ(edit.position, 3u);
+  EXPECT_EQ(edit.length, 2u);
+  EXPECT_TRUE(edit.text == U"->원인<-");
+  EXPECT_EQ(edit.select_begin, 6u);  // 여전히 '인' 앞
+  // 가운데에서 오른쪽으로: 끝 표시만 바뀜
+  EXPECT_TRUE(SetAlign(U"->원인<-", 3, Align::kRight, edit));
+  EXPECT_TRUE(edit.text == U"->원인->");
+  EXPECT_EQ(edit.select_begin, 3u);
+  // 오른쪽에서 왼쪽으로: 표시를 지움. 커서가 끝 표시 위면 본문 끝으로
+  EXPECT_TRUE(SetAlign(U"->원인->", 5, Align::kLeft, edit));
+  EXPECT_TRUE(edit.text == U"원인");
+  EXPECT_TRUE(edit.removed);
+  EXPECT_EQ(edit.select_begin, 2u);
+  // 이미 그 정렬이면 바꿀 것이 없음
+  EXPECT_FALSE(SetAlign(U"원인", 0, Align::kLeft, edit));
+  EXPECT_FALSE(SetAlign(U"원인", 9, Align::kCenter, edit));  // 범위 밖
+}

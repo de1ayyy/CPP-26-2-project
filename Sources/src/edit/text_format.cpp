@@ -1,5 +1,7 @@
 #include "edit/text_format.h"
 
+#include <algorithm>
+
 namespace terdoc {
 namespace {
 
@@ -48,6 +50,16 @@ std::vector<std::uint8_t> StyleMap(const std::u32string& text) {
     MarkPairs(text, line_begin, line_end, kBoldMark, kStyleBold, styles);
     MarkPairs(text, line_begin, line_end, kUnderlineMark, kStyleUnderline,
               styles);
+    // 정렬 표시(줄 앞뒤 화살표)도 흐리게 보이도록 표시 글자로 둠
+    const LineAlign line = AlignOf(text, line_begin, line_end);
+    if (line.align != Align::kLeft) {
+      for (std::size_t i = line_begin; i < line.content_begin; ++i) {
+        styles[i] |= kStyleMark;
+      }
+      for (std::size_t i = line.content_end; i < line_end; ++i) {
+        styles[i] |= kStyleMark;
+      }
+    }
     line_begin = line_end + 1;
   }
   return styles;
@@ -99,6 +111,76 @@ bool ToggleFormat(const std::u32string& text, std::size_t begin,
   edit.select_begin = begin + size;
   edit.select_end = end + size;
   edit.removed = false;
+  return true;
+}
+
+LineAlign AlignOf(const std::u32string& text, std::size_t line_begin,
+                  std::size_t line_end) {
+  LineAlign line;
+  line.content_begin = line_begin;
+  line.content_end = line_end;
+  const std::size_t open = kAlignOpen.size();
+  const std::size_t close = kAlignCenterClose.size();
+  // 앞뒤 표시가 겹치지 않을 만큼 길고, 앞이 ->로 시작해야 함
+  if (line_end < line_begin + open + close ||
+      text.compare(line_begin, open, kAlignOpen) != 0) {
+    return line;
+  }
+  if (text.compare(line_end - close, close, kAlignCenterClose) == 0) {
+    line.align = Align::kCenter;
+  } else if (text.compare(line_end - close, close, kAlignRightClose) == 0) {
+    line.align = Align::kRight;
+  } else {
+    return line;
+  }
+  line.content_begin = line_begin + open;
+  line.content_end = line_end - close;
+  return line;
+}
+
+Align NextAlign(Align align) {
+  switch (align) {
+    case Align::kLeft: return Align::kCenter;
+    case Align::kCenter: return Align::kRight;
+    case Align::kRight: return Align::kLeft;
+  }
+  return Align::kLeft;
+}
+
+bool SetAlign(const std::u32string& text, std::size_t position, Align align,
+              FormatEdit& edit) {
+  if (position > text.size()) return false;
+  // position이 있는 줄: 앞 줄바꿈 다음부터 다음 줄바꿈 전까지.
+  // 앞 줄바꿈이 없으면 rfind가 npos를 돌려주고 1을 더해 0이 됨
+  const std::size_t line_begin =
+      position == 0 ? 0 : text.rfind(U'\n', position - 1) + 1;
+  std::size_t line_end = text.find(U'\n', position);
+  if (line_end == std::u32string::npos) line_end = text.size();
+  const LineAlign old = AlignOf(text, line_begin, line_end);
+  if (old.align == align) return false;
+
+  const std::u32string content =
+      text.substr(old.content_begin, old.content_end - old.content_begin);
+  std::u32string open;
+  std::u32string close;
+  if (align == Align::kCenter) {
+    open = kAlignOpen;
+    close = kAlignCenterClose;
+  } else if (align == Align::kRight) {
+    open = kAlignOpen;
+    close = kAlignRightClose;
+  }
+  edit.position = line_begin;
+  edit.length = line_end - line_begin;
+  edit.text = open + content + close;
+  edit.removed = align == Align::kLeft;
+  // 커서는 본문 안 같은 글자에 둠. 표시 위에 있었으면 본문 처음이나 끝으로
+  std::size_t offset = 0;
+  if (position > old.content_begin) {
+    offset = std::min(position, old.content_end) - old.content_begin;
+  }
+  edit.select_begin = line_begin + open.size() + offset;
+  edit.select_end = edit.select_begin;
   return true;
 }
 

@@ -1,5 +1,6 @@
-// 글자 서식(굵게, 밑줄).
-// 서식은 본문 안에 표시 글자로 저장함: **굵게**, __밑줄__.
+// 글자 서식(굵게, 밑줄)과 문단 정렬(왼쪽, 가운데, 오른쪽).
+// 서식은 본문 안에 표시 글자로 저장함: **굵게**, __밑줄__,
+// 가운데 정렬 ->글<-, 오른쪽 정렬 ->글->.
 // 파일 형식(TERDOC 1)을 바꾸지 않아도 되고, 다른 편집기로 열어도 읽을 수 있음.
 // 표시는 한 줄 안에서만 짝을 지으며, 짝이 없는 표시는 보통 글자로 봄.
 
@@ -43,6 +44,34 @@ struct FormatEdit {
 bool ToggleFormat(const std::u32string& text, std::size_t begin,
                   std::size_t end, const std::u32string& mark,
                   FormatEdit& edit);
+
+// 문단 정렬. 한 줄(줄바꿈 사이)이 한 문단이며, 줄 앞뒤의 화살표로 저장함.
+// 앞뒤 화살표가 가운데를 가리키면(->글<-) 가운데, 둘 다 오른쪽을 가리키면
+// (->글->) 오른쪽, 표시가 없으면 왼쪽(기본)
+enum class Align { kLeft, kCenter, kRight };
+
+inline const std::u32string kAlignOpen = U"->";
+inline const std::u32string kAlignCenterClose = U"<-";
+inline const std::u32string kAlignRightClose = U"->";
+
+// 줄 하나의 정렬과 표시를 뺀 본문 범위 [content_begin, content_end)
+struct LineAlign {
+  Align align = Align::kLeft;
+  std::size_t content_begin = 0;
+  std::size_t content_end = 0;
+};
+
+// [line_begin, line_end) 줄의 정렬을 구함. 줄에 줄바꿈이 없어야 함
+LineAlign AlignOf(const std::u32string& text, std::size_t line_begin,
+                  std::size_t line_end);
+
+// 왼쪽 → 가운데 → 오른쪽 → 왼쪽 순서로 다음 정렬
+Align NextAlign(Align align);
+
+// position이 있는 줄의 정렬을 align으로 바꿈. 바꿀 것이 없으면 false.
+// edit.select_begin과 select_end는 바꾼 뒤의 커서 자리(본문 안 같은 글자)
+bool SetAlign(const std::u32string& text, std::size_t position, Align align,
+              FormatEdit& edit);
 
 }  // namespace terdoc
 

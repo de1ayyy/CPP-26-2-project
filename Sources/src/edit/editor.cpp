@@ -21,7 +21,8 @@ namespace {
 
 constexpr char kHelp[] =
     "Ctrl+S 저장 | Ctrl+T 보고서 양식 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | "
-    "Ctrl+L 비슷한 기록 | Ctrl+E 굵게 | Ctrl+U 밑줄 | Ctrl+K 한/영 | "
+    "Ctrl+L 비슷한 기록 | Ctrl+E 굵게 | Ctrl+U 밑줄 | Ctrl+D 정렬 | "
+    "Ctrl+K 한/영 | "
     "Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr char kReplaceHelp[] =
@@ -111,6 +112,27 @@ int WidthOf(const std::u32string& text, std::size_t begin, std::size_t end) {
   int width = 0;
   for (std::size_t i = begin; i < end; ++i) width += DisplayWidth(text[i]);
   return width;
+}
+
+// 화면 줄마다 앞에 넣을 빈칸 수. 가운데 정렬한 문단은 남는 칸의 절반,
+// 오른쪽 정렬한 문단은 남는 칸 전부. 줄바꿈한 화면 줄마다 따로 맞춤
+std::vector<int> AlignPads(const std::u32string& text,
+                           const std::vector<Row>& rows, int cols) {
+  std::vector<int> pads(rows.size(), 0);
+  Align align = Align::kLeft;
+  for (std::size_t r = 0; r < rows.size(); ++r) {
+    const std::size_t begin = rows[r].begin;
+    if (r == 0 || text[begin - 1] == U'\n') {  // 새 문단의 첫 화면 줄
+      std::size_t end = text.find(U'\n', begin);
+      if (end == std::u32string::npos) end = text.size();
+      align = AlignOf(text, begin, end).align;
+    }
+    const int room =
+        std::max(0, cols - WidthOf(text, rows[r].begin, rows[r].end));
+    if (align == Align::kCenter) pads[r] = room / 2;
+    if (align == Align::kRight) pads[r] = room;
+  }
+  return pads;
 }
 
 // UTF-8 문자열을 화면 폭 width 안에 들어가도록 자름
@@ -465,6 +487,7 @@ bool Editor::Dispatch(const Key& key) {
       if (key.ch == 'T') InsertReportForm();
       if (key.ch == 'E') ToggleStyle(kBoldMark);
       if (key.ch == 'U') ToggleStyle(kUnderlineMark);
+      if (key.ch == 'D') CycleAlign();
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
       if (key.ch == 'C' || key.ch == 'X') Copy(key.ch == 'X');
       if (key.ch == 'V') Paste();
@@ -696,6 +719,32 @@ void Editor::ToggleStyle(const std::u32string& mark) {
   cursor_ = edit.select_end;
   message_ = std::string(name) + (edit.removed ? " 끔" : " 켬") +
              " | Ctrl+Z 되돌리기";
+}
+
+void Editor::CycleAlign() {
+  const std::u32string text = buffer_.Text();
+  std::size_t line_begin = cursor_;
+  while (line_begin > 0 && text[line_begin - 1] != U'\n') --line_begin;
+  std::size_t line_end = text.find(U'\n', cursor_);
+  if (line_end == std::u32string::npos) line_end = text.size();
+  const Align next = NextAlign(AlignOf(text, line_begin, line_end).align);
+  FormatEdit edit;
+  if (!SetAlign(text, cursor_, next, edit)) return;
+  // 바꾸기 명령 하나로 바꿔 한 번의 되돌리기로 되돌림
+  history_.Seal();
+  history_.Execute(
+      std::make_unique<ReplaceCommand>(
+          std::vector<std::size_t>{edit.position},
+          text.substr(edit.position, edit.length), edit.text),
+      buffer_);
+  history_.Seal();
+  modified_ = true;
+  ClearSelection();
+  cursor_ = edit.select_begin;
+  const char* name = next == Align::kCenter  ? "가운데"
+                     : next == Align::kRight ? "오른쪽"
+                                             : "왼쪽";
+  message_ = std::string("정렬: ") + name + " | Ctrl+Z 되돌리기";
 }
 
 void Editor::ReplaceAll() {
@@ -1005,12 +1054,14 @@ Editor::View Editor::Draw(ScreenSize size) {
 
   // 서식 표시(**, __)는 흐리게, 그 안쪽 글은 굵게·밑줄로 보여 줌
   const std::vector<std::uint8_t> styles = StyleMap(shown);
+  const std::vector<int> pads = AlignPads(shown, rows, cols);
 
   View view;
   for (int screen_row = 0; screen_row < text_rows; ++screen_row) {
     const std::size_t index = top_row_ + static_cast<std::size_t>(screen_row);
     std::string line;
     if (index < rows.size()) {
+      line.assign(static_cast<std::size_t>(pads[index]), ' ');
       bool reversed = false;
       std::uint8_t style = kStylePlain;  // 지금 켜 둔 서식
       for (std::size_t i = rows[index].begin; i < rows[index].end; ++i) {
@@ -1036,8 +1087,9 @@ Editor::View Editor::Draw(ScreenSize size) {
   view.lines.insert(view.lines.end(), pane.begin(), pane.end());
   view.lines.push_back(StatusBar(cols, TypeLabel()));
   view.cursor_row = static_cast<int>(cursor_row - top_row_) + 1;
-  view.cursor_col =
-      std::min(cols, WidthOf(shown, rows[cursor_row].begin, caret) + 1);
+  view.cursor_col = std::min(
+      cols,
+      pads[cursor_row] + WidthOf(shown, rows[cursor_row].begin, caret) + 1);
   return view;
 }
 
