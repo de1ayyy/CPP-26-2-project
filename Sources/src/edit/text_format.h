@@ -1,6 +1,6 @@
 // 글자 서식(굵게, 밑줄)과 문단 정렬(왼쪽, 가운데, 오른쪽).
 // 서식은 본문 안에 표시 글자로 저장함: **굵게**, __밑줄__,
-// 가운데 정렬 ->글<-, 오른쪽 정렬 ->글->.
+// 가운데 정렬 ->글<-, 오른쪽 정렬 ->글->, 쪽 나누기는 "--- 쪽 나눔 ---" 줄.
 // 파일 형식(TERDOC 1)을 바꾸지 않아도 되고, 다른 편집기로 열어도 읽을 수 있음.
 // 표시는 한 줄 안에서만 짝을 지으며, 짝이 없는 표시는 보통 글자로 봄.
 
@@ -72,6 +72,24 @@ Align NextAlign(Align align);
 // edit.select_begin과 select_end는 바꾼 뒤의 커서 자리(본문 안 같은 글자)
 bool SetAlign(const std::u32string& text, std::size_t position, Align align,
               FormatEdit& edit);
+
+// 쪽 나누기. 이 글만 있는 줄이 쪽을 나눔(마크다운의 가로줄 ---처럼 읽힘)
+inline const std::u32string kPageBreak = U"--- 쪽 나눔 ---";
+
+// [line_begin, line_end) 줄이 쪽 나눔 줄이면 true
+bool IsPageBreak(const std::u32string& text, std::size_t line_begin,
+                 std::size_t line_end);
+
+// 쪽마다 시작 위치. 첫 쪽은 0, 다음 쪽은 나눔 줄 다음 줄의 처음
+std::vector<std::size_t> PageStarts(const std::u32string& text);
+
+// position이 몇 번째 쪽인지(1부터). 나눔 줄은 앞 쪽에 셈
+std::size_t PageOf(const std::u32string& text, std::size_t position);
+
+// position에 넣을 쪽 나눔 글. 나눔 줄이 따로 한 줄이 되도록, 줄 처음이
+// 아니면 앞에 줄바꿈을 넣고 뒤에는 늘 줄바꿈을 넣음
+std::u32string PageBreakInsertion(const std::u32string& text,
+                                  std::size_t position);
 
 }  // namespace terdoc
 

@@ -840,3 +840,27 @@ TEST(Editor, CentersEachWrappedRowOfParagraph) {
   EXPECT_EQ(view.lines[0].substr(0, 4), std::string("\x1b[2m"));
   EXPECT_EQ(view.lines[1].substr(0, 8), std::string("  마바"));
 }
+
+TEST(Editor, CtrlPInsertsPageBreakLine) {
+  Editor editor("문서.tdoc");
+  editor.HandleKey(Key::Ctrl('K'));
+  Type(editor, "ab");
+  Press(editor, KeyType::kLeft);
+  editor.HandleKey(Key::Ctrl('P'));  // 줄 가운데: 나눔 줄을 따로 둠
+  EXPECT_EQ(editor.Text(), std::string("a\n--- 쪽 나눔 ---\nb"));
+  EXPECT_TRUE(Contains(editor.message(), "(2/2쪽)"));
+  // 나눔 줄은 흐리게, 남은 폭(20 - 15칸)은 빈칸 하나와 흐린 선으로 채움
+  const Editor::View view = editor.Draw({6, 20});
+  EXPECT_EQ(view.lines[1], std::string("\x1b[2m--- 쪽 나눔 ---\x1b[22m"
+                                       " \x1b[2m----\x1b[22m"));
+  EXPECT_EQ(view.cursor_row, 3);  // 커서는 다음 쪽 처음
+  EXPECT_EQ(view.cursor_col, 1);
+  editor.HandleKey(Key::Ctrl('Z'));  // 한 번에 되돌림
+  EXPECT_EQ(editor.Text(), std::string("ab"));
+  Press(editor, KeyType::kHome);
+  editor.HandleKey(Key::Ctrl('P'));  // 줄 처음: 앞에 줄바꿈을 더하지 않음
+  EXPECT_EQ(editor.Text(), std::string("--- 쪽 나눔 ---\nab"));
+  // 좁은 화면에서 나눔 줄이 나뉘면 선을 덧붙이지 않음
+  EXPECT_EQ(editor.Draw({6, 10}).lines[0],
+            std::string("\x1b[2m--- 쪽 나\x1b[22m"));
+}

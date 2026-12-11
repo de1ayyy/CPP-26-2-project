@@ -22,7 +22,7 @@ namespace {
 constexpr char kHelp[] =
     "Ctrl+S 저장 | Ctrl+T 보고서 양식 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | "
     "Ctrl+L 비슷한 기록 | Ctrl+E 굵게 | Ctrl+U 밑줄 | Ctrl+D 정렬 | "
-    "Ctrl+K 한/영 | "
+    "Ctrl+P 쪽 나눔 | Ctrl+K 한/영 | "
     "Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr char kReplaceHelp[] =
@@ -112,6 +112,13 @@ int WidthOf(const std::u32string& text, std::size_t begin, std::size_t end) {
   int width = 0;
   for (std::size_t i = begin; i < end; ++i) width += DisplayWidth(text[i]);
   return width;
+}
+
+// 화면 줄 하나가 쪽 나눔 줄 전체이면 true (좁은 화면에서 나뉘면 false)
+bool IsBreakRow(const std::u32string& text, const Row& row) {
+  const bool line_start = row.begin == 0 || text[row.begin - 1] == U'\n';
+  const bool line_end = row.end == text.size() || text[row.end] == U'\n';
+  return line_start && line_end && IsPageBreak(text, row.begin, row.end);
 }
 
 // 화면 줄마다 앞에 넣을 빈칸 수. 가운데 정렬한 문단은 남는 칸의 절반,
@@ -488,6 +495,7 @@ bool Editor::Dispatch(const Key& key) {
       if (key.ch == 'E') ToggleStyle(kBoldMark);
       if (key.ch == 'U') ToggleStyle(kUnderlineMark);
       if (key.ch == 'D') CycleAlign();
+      if (key.ch == 'P') InsertPageBreak();
       if (key.ch == 'K') hangul_mode_ = !hangul_mode_;
       if (key.ch == 'C' || key.ch == 'X') Copy(key.ch == 'X');
       if (key.ch == 'V') Paste();
@@ -745,6 +753,19 @@ void Editor::CycleAlign() {
                      : next == Align::kRight ? "오른쪽"
                                              : "왼쪽";
   message_ = std::string("정렬: ") + name + " | Ctrl+Z 되돌리기";
+}
+
+void Editor::InsertPageBreak() {
+  ClearSelection();
+  const std::u32string text = buffer_.Text();
+  // 넣기 명령 하나라 Ctrl+Z 한 번에 되돌림. 커서는 다음 쪽 처음으로 감
+  history_.Seal();
+  Insert(PageBreakInsertion(text, cursor_));
+  history_.Seal();
+  const std::u32string now = buffer_.Text();
+  message_ = "쪽을 나눔 (" + std::to_string(PageOf(now, cursor_)) + "/" +
+             std::to_string(PageStarts(now).size()) +
+             "쪽) | Ctrl+Z 되돌리기";
 }
 
 void Editor::ReplaceAll() {
@@ -1081,6 +1102,16 @@ Editor::View Editor::Draw(ScreenSize size) {
       }
       line += StyleChange(style, kStylePlain);
       if (reversed) line += "\x1b[27m";
+      // 쪽 나눔 줄은 남은 폭을 흐린 선으로 채워 쪽 경계를 보여 줌
+      if (IsBreakRow(shown, rows[index])) {
+        const int rest =
+            cols - WidthOf(shown, rows[index].begin, rows[index].end);
+        if (rest > 1) {
+          line += " \x1b[2m" +
+                  std::string(static_cast<std::size_t>(rest - 1), '-') +
+                  "\x1b[22m";
+        }
+      }
     }
     view.lines.push_back(line);
   }

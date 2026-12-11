@@ -143,3 +143,35 @@ TEST(TextFormat, SetsParagraphAlignKeepingCursor) {
   EXPECT_FALSE(SetAlign(U"원인", 0, Align::kLeft, edit));
   EXPECT_FALSE(SetAlign(U"원인", 9, Align::kCenter, edit));  // 범위 밖
 }
+
+TEST(TextFormat, FindsPagesSplitByBreakLines) {
+  using terdoc::IsPageBreak;
+  using terdoc::PageOf;
+  using terdoc::PageStarts;
+  const std::u32string text = U"가\n--- 쪽 나눔 ---\n나\n--- 쪽 나눔 ---";
+  EXPECT_TRUE(IsPageBreak(text, 2, 14));  // 나눔 줄은 12글자
+  EXPECT_FALSE(IsPageBreak(text, 0, 1));
+  // 나눔 줄 앞뒤에 글이 더 있으면 나눔 줄이 아님
+  EXPECT_FALSE(IsPageBreak(U"--- 쪽 나눔 --- 끝", 0, 14));
+  const std::vector<std::size_t> starts = PageStarts(text);
+  EXPECT_EQ(starts.size(), 3u);  // 끝 나눔 줄 뒤에 빈 쪽이 하나 생김
+  EXPECT_EQ(starts[1], 15u);
+  EXPECT_EQ(starts[2], text.size());
+  EXPECT_EQ(PageOf(text, 0), 1u);
+  EXPECT_EQ(PageOf(text, 5), 1u);  // 나눔 줄은 앞 쪽
+  EXPECT_EQ(PageOf(text, 15), 2u);
+  EXPECT_EQ(PageOf(U"나눔 없음", 3), 1u);
+  // 나눔 줄 전체가 흐리게 보이는 표시 글자
+  EXPECT_EQ(Describe(U"a\n" + terdoc::kPageBreak).substr(0, 4),
+            std::string("..mm"));
+}
+
+TEST(TextFormat, InsertsBreakOnItsOwnLine) {
+  using terdoc::kPageBreak;
+  using terdoc::PageBreakInsertion;
+  EXPECT_TRUE(PageBreakInsertion(U"", 0) == kPageBreak + U"\n");
+  EXPECT_TRUE(PageBreakInsertion(U"가\n나", 2) == kPageBreak + U"\n");
+  // 줄 가운데나 끝이면 앞에 줄바꿈을 더해 나눔 줄을 따로 둠
+  EXPECT_TRUE(PageBreakInsertion(U"가나", 1) == U"\n" + kPageBreak + U"\n");
+  EXPECT_TRUE(PageBreakInsertion(U"가나", 2) == U"\n" + kPageBreak + U"\n");
+}

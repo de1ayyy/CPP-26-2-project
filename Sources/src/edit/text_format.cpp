@@ -50,6 +50,12 @@ std::vector<std::uint8_t> StyleMap(const std::u32string& text) {
     MarkPairs(text, line_begin, line_end, kBoldMark, kStyleBold, styles);
     MarkPairs(text, line_begin, line_end, kUnderlineMark, kStyleUnderline,
               styles);
+    // 쪽 나눔 줄은 줄 전체를 흐리게 보이는 표시 글자로 둠
+    if (IsPageBreak(text, line_begin, line_end)) {
+      for (std::size_t i = line_begin; i < line_end; ++i) {
+        styles[i] |= kStyleMark;
+      }
+    }
     // 정렬 표시(줄 앞뒤 화살표)도 흐리게 보이도록 표시 글자로 둠
     const LineAlign line = AlignOf(text, line_begin, line_end);
     if (line.align != Align::kLeft) {
@@ -182,6 +188,41 @@ bool SetAlign(const std::u32string& text, std::size_t position, Align align,
   edit.select_begin = line_begin + open.size() + offset;
   edit.select_end = edit.select_begin;
   return true;
+}
+
+bool IsPageBreak(const std::u32string& text, std::size_t line_begin,
+                 std::size_t line_end) {
+  return line_end - line_begin == kPageBreak.size() &&
+         text.compare(line_begin, kPageBreak.size(), kPageBreak) == 0;
+}
+
+std::vector<std::size_t> PageStarts(const std::u32string& text) {
+  std::vector<std::size_t> starts{0};
+  std::size_t line_begin = 0;
+  while (line_begin <= text.size()) {
+    std::size_t line_end = text.find(U'\n', line_begin);
+    if (line_end == std::u32string::npos) line_end = text.size();
+    if (IsPageBreak(text, line_begin, line_end)) {
+      // 나눔 줄이 문서 끝이면 다음 쪽은 비어 있고 문서 끝에서 시작함
+      starts.push_back(std::min(line_end + 1, text.size()));
+    }
+    line_begin = line_end + 1;
+  }
+  return starts;
+}
+
+std::size_t PageOf(const std::u32string& text, std::size_t position) {
+  const std::vector<std::size_t> starts = PageStarts(text);
+  // position보다 크지 않은 시작 위치의 개수가 쪽 번호
+  return static_cast<std::size_t>(
+      std::upper_bound(starts.begin(), starts.end(), position) -
+      starts.begin());
+}
+
+std::u32string PageBreakInsertion(const std::u32string& text,
+                                  std::size_t position) {
+  const bool line_start = position == 0 || text[position - 1] == U'\n';
+  return (line_start ? U"" : U"\n") + kPageBreak + U"\n";
 }
 
 }  // namespace terdoc

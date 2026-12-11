@@ -109,6 +109,8 @@ class Editor {
   void ToggleStyle(const std::u32string& mark);
   // 커서가 있는 문단의 정렬을 왼쪽 → 가운데 → 오른쪽 순서로 바꿈
   void CycleAlign();
+  // 커서 자리에 쪽 나눔 줄을 넣음
+  void InsertPageBreak();
   void StartJournal();
   // 버퍼에 모인 변경을 입력 기록에 덧붙임
   void FlushJournal();
