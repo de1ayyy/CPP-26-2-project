@@ -20,7 +20,7 @@ C++프로그래밍 및 실습 개인 프로젝트 (243135 윤지연). 보고서�
 | 저장 | .tdoc 저장·열기, 입력 기록과 강제 종료 후 복구 | 완료 |
 | 보고서 도구 | 찾기(다음·이전), 바꾸기·모두 바꾸기 | 완료 |
 | AI 도우미 | 비슷한 장애 찾기(음절 2-gram, BM25, 초성), 장애 유형 분류(DNN, 나이브 베이즈와 비교) | 명령줄 완료, 편집기 연결은 12/7~12/9 |
-| 품질 | 자체 테스트 185개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
+| 품질 | 자체 테스트 187개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
 
 ## 폴더 구조
 
@@ -161,7 +161,7 @@ make가 없으면 `build_windows.bat`을 실행합니다. 결과는 `build\terdo
 ## 테스트
 
 ```bash
-make test                                 # 전체 테스트 (185개)
+make test                                 # 전체 테스트 (187개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식(입력), 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
@@ -187,6 +187,7 @@ make asan                                 # AddressSanitizer로 메모리 오류
 | Editor | 38 | 키 입력부터 화면까지, 블록·복사·되돌리기·찾기·바꾸기, 비슷한 기록 창, 유형 표시, 보고서 양식, 굵게·밑줄, 문단 정렬, 쪽 나누기, 쪽·글자 수 표시 |
 | EditCommand | 7 | 되돌리기 명령 객체 |
 | DocumentFile, InputJournal, JournalWriter, JournalReplay | 19 | 저장·열기, 입력 기록, 강제 종료 후 복구 |
+| Sha256 | 2 | SHA-256 표준 테스트 벡터(FIPS 180-2), 나눠 넣기 |
 | TextSearch | 6 | 찾기 다음·이전·개수 |
 | TextFormat | 9 | 굵게·밑줄 표시 짝 찾기(한 줄 안), 켜기·끄기, 잘못된 선택, 문단 정렬 표시 읽기·바꾸기, 쪽 나눔 줄과 쪽 번호, 표시를 뺀 글자 수 |
 | ReportTemplate | 5 | 장애 보고서 양식, 시각 형식, 장비 이름, 유형 칸(0.5 미만이면 후보), 머리 칸 찾기 |
