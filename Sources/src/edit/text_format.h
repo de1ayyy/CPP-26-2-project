@@ -91,6 +91,15 @@ std::size_t PageOf(const std::u32string& text, std::size_t position);
 std::u32string PageBreakInsertion(const std::u32string& text,
                                   std::size_t position);
 
+// 글자 수. 서식·정렬 표시, 쪽 나눔 줄, 줄바꿈은 세지 않음(내보낼 때 빠지는
+// 글자이므로). 공백(빈칸, 탭)을 뺀 수를 함께 셈
+struct CharCount {
+  std::size_t with_spaces = 0;
+  std::size_t without_spaces = 0;
+};
+
+CharCount CountChars(const std::u32string& text);
+
 }  // namespace terdoc
 
 #endif  // TERDOC_EDIT_TEXT_FORMAT_H_

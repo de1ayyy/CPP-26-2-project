@@ -1132,9 +1132,20 @@ std::string Editor::StatusBar(int cols, const std::string& type) const {
                                    U'\n');
   const int column = ColumnOf(text, cursor_) + 1;
 
-  std::string right = std::string(hangul_mode_ ? "[한글]" : "[영문]") +
-                      "  " + std::to_string(line) + "줄 " +
-                      std::to_string(column) + "칸 ";
+  const std::string mode = std::string(hangul_mode_ ? "[한글]" : "[영문]") +
+                           "  ";
+  const std::string place =
+      std::to_string(line) + "줄 " + std::to_string(column) + "칸 ";
+  std::string right = mode + place;
+  // 쪽 번호·쪽 수와 글자 수(표시 글자 뺌)는 왼쪽 안내가 보일 자리(40칸)를
+  // 남길 수 있을 때만 보여 줌
+  const std::string counts =
+      std::to_string(PageOf(text, cursor_)) + "/" +
+      std::to_string(PageStarts(text).size()) + "쪽 " +
+      std::to_string(CountChars(text).with_spaces) + "자  ";
+  if (DisplayWidth(right) + DisplayWidth(counts) + 40 <= cols) {
+    right = mode + counts + place;
+  }
   // 유형은 왼쪽 안내가 보일 자리(20칸)를 남길 수 있을 때만 보여 줌
   const std::string shown_type = "[" + type + "]  ";
   if (!type.empty() &&

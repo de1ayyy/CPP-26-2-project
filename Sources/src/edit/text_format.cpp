@@ -225,4 +225,15 @@ std::u32string PageBreakInsertion(const std::u32string& text,
   return (line_start ? U"" : U"\n") + kPageBreak + U"\n";
 }
 
+CharCount CountChars(const std::u32string& text) {
+  const std::vector<std::uint8_t> styles = StyleMap(text);
+  CharCount count;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (text[i] == U'\n' || (styles[i] & kStyleMark) != 0) continue;
+    ++count.with_spaces;
+    if (text[i] != U' ' && text[i] != U'\t') ++count.without_spaces;
+  }
+  return count;
+}
+
 }  // namespace terdoc

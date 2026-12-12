@@ -20,7 +20,7 @@ C++프로그래밍 및 실습 개인 프로젝트 (243135 윤지연). 보고서�
 | 저장 | .tdoc 저장·열기, 입력 기록과 강제 종료 후 복구 | 완료 |
 | 보고서 도구 | 찾기(다음·이전), 바꾸기·모두 바꾸기 | 완료 |
 | AI 도우미 | 비슷한 장애 찾기(음절 2-gram, BM25, 초성), 장애 유형 분류(DNN, 나이브 베이즈와 비교) | 명령줄 완료, 편집기 연결은 12/7~12/9 |
-| 품질 | 자체 테스트 183개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
+| 품질 | 자체 테스트 185개, AddressSanitizer, GitHub Actions 3개 OS | 계속 |
 
 ## 폴더 구조
 
@@ -99,7 +99,7 @@ make가 없으면 `build_windows.bat`을 실행합니다. 결과는 `build\terdo
 ```
 
 - 키보드가 영문 상태여도 한글이 조합됩니다(`dkssud` → 안녕). `Ctrl+K`로 한/영을 바꿉니다.
-- 화면 맨 아래 상태 표시줄에 파일 이름, 수정 여부, 안내, [한글]/[영문], 줄·칸이 나옵니다.
+- 화면 맨 아래 상태 표시줄에 파일 이름, 수정 여부, 안내, [한글]/[영문], 쪽 번호와 쪽 수(예: `1/2쪽`), 글자 수(서식·정렬 표시와 쪽 나눔 줄, 줄바꿈은 세지 않음), 줄·칸이 나옵니다. 화면 폭이 좁으면 쪽·글자 수는 빠집니다.
 
 | 키 | 동작 |
 |---|---|
@@ -161,7 +161,7 @@ make가 없으면 `build_windows.bat`을 실행합니다. 결과는 `build\terdo
 ## 테스트
 
 ```bash
-make test                                 # 전체 테스트 (183개)
+make test                                 # 전체 테스트 (185개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식(입력), 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
@@ -184,11 +184,11 @@ make asan                                 # AddressSanitizer로 메모리 오류
 | HangulComposer | 8 | 두벌식 조합, 겹받침, 받침 이동, 자모 지우기 |
 | PieceTable | 7 | 넣기·지우기, 조각 이어 붙이기, 변경 기록 |
 | CursorMotion, Screen | 8 | 커서 이동, 바뀐 줄만 다시 그리기 |
-| Editor | 37 | 키 입력부터 화면까지, 블록·복사·되돌리기·찾기·바꾸기, 비슷한 기록 창, 유형 표시, 보고서 양식, 굵게·밑줄, 문단 정렬, 쪽 나누기 |
+| Editor | 38 | 키 입력부터 화면까지, 블록·복사·되돌리기·찾기·바꾸기, 비슷한 기록 창, 유형 표시, 보고서 양식, 굵게·밑줄, 문단 정렬, 쪽 나누기, 쪽·글자 수 표시 |
 | EditCommand | 7 | 되돌리기 명령 객체 |
 | DocumentFile, InputJournal, JournalWriter, JournalReplay | 19 | 저장·열기, 입력 기록, 강제 종료 후 복구 |
 | TextSearch | 6 | 찾기 다음·이전·개수 |
-| TextFormat | 8 | 굵게·밑줄 표시 짝 찾기(한 줄 안), 켜기·끄기, 잘못된 선택, 문단 정렬 표시 읽기·바꾸기, 쪽 나눔 줄과 쪽 번호 |
+| TextFormat | 9 | 굵게·밑줄 표시 짝 찾기(한 줄 안), 켜기·끄기, 잘못된 선택, 문단 정렬 표시 읽기·바꾸기, 쪽 나눔 줄과 쪽 번호, 표시를 뺀 글자 수 |
 | ReportTemplate | 5 | 장애 보고서 양식, 시각 형식, 장비 이름, 유형 칸(0.5 미만이면 후보), 머리 칸 찾기 |
 | Tokenizer | 8 | 음절 2-gram, 영문 소문자, 초성 |
 | SearchIndex | 11 | 문단 나누기, 역색인, TF·TF-IDF(수업 예제 값), BM25, 초성 검색 |

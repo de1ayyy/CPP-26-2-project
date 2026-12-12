@@ -175,3 +175,19 @@ TEST(TextFormat, InsertsBreakOnItsOwnLine) {
   EXPECT_TRUE(PageBreakInsertion(U"가나", 1) == U"\n" + kPageBreak + U"\n");
   EXPECT_TRUE(PageBreakInsertion(U"가나", 2) == U"\n" + kPageBreak + U"\n");
 }
+
+TEST(TextFormat, CountsCharsWithoutMarks) {
+  using terdoc::CountChars;
+  EXPECT_EQ(CountChars(U"").with_spaces, 0u);
+  // 줄바꿈은 세지 않고, 공백은 공백 뺀 수에서만 뺌
+  const terdoc::CharCount plain = CountChars(U"디스크 부족\n\t재시작");
+  EXPECT_EQ(plain.with_spaces, 10u);
+  EXPECT_EQ(plain.without_spaces, 8u);
+  // 굵게·밑줄·정렬 표시는 빼고 안쪽 글만 셈
+  EXPECT_EQ(CountChars(U"**원인** __조치__").with_spaces, 5u);
+  EXPECT_EQ(CountChars(U"->제목<-").with_spaces, 2u);
+  // 쪽 나눔 줄은 통째로 빼고, 짝이 없는 표시는 보통 글자로 셈
+  EXPECT_EQ(CountChars(U"가\n" + terdoc::kPageBreak + U"\n나").with_spaces,
+            2u);
+  EXPECT_EQ(CountChars(U"**a").with_spaces, 3u);
+}

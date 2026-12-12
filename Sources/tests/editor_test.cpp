@@ -864,3 +864,18 @@ TEST(Editor, CtrlPInsertsPageBreakLine) {
   EXPECT_EQ(editor.Draw({6, 10}).lines[0],
             std::string("\x1b[2m--- 쪽 나\x1b[22m"));
 }
+
+TEST(Editor, StatusBarShowsPageAndCharCounts) {
+  Editor editor("문서.tdoc");
+  editor.HandleKey(Key::Ctrl('K'));
+  Type(editor, "ab c");
+  Press(editor, KeyType::kLeft, 2);
+  editor.HandleKey(Key::Ctrl('P'));  // "ab\n--- 쪽 나눔 ---\n c"
+  EXPECT_TRUE(Contains(editor.Draw({5, 80}).lines.back(), "2/2쪽 4자"));
+  Press(editor, KeyType::kUp, 2);  // 첫 쪽으로 가면 쪽 번호가 바뀜
+  EXPECT_TRUE(Contains(editor.Draw({5, 80}).lines.back(), "1/2쪽 4자"));
+  // 화면이 좁으면 쪽·글자 수는 빼고 줄·칸을 보여 줌
+  const std::string narrow = editor.Draw({5, 60}).lines.back();
+  EXPECT_FALSE(Contains(narrow, "쪽 "));
+  EXPECT_TRUE(Contains(narrow, "1줄"));
+}
