@@ -9,6 +9,7 @@
 #include "edit/editor.h"
 #include "file/document_file.h"
 #include "file/input_journal.h"
+#include "file/version_store.h"
 #include "terminal/key.h"
 #include "test_runner.h"
 #include "text/utf8.h"
@@ -38,6 +39,13 @@ std::string TempPath(const std::string& name) {
   return (std::filesystem::temp_directory_path() /
           std::filesystem::u8path(name))
       .u8string();
+}
+
+// Ctrl+S로 남긴 버전 폴더를 지움
+void RemoveVersions(const std::string& path) {
+  std::error_code ignored;
+  std::filesystem::remove_all(std::filesystem::u8path(path + ".versions"),
+                              ignored);
 }
 
 }  // namespace
@@ -145,6 +153,7 @@ TEST(Editor, AsksBeforeQuittingWithUnsavedChanges) {
 TEST(Editor, SavesAndOpensDocument) {
   const std::string path = TempPath("terdoc_editor_test.tdoc");
   std::filesystem::remove(std::filesystem::u8path(path));
+  RemoveVersions(path);
   {
     Editor editor(path);
     std::string error;
@@ -162,6 +171,7 @@ TEST(Editor, SavesAndOpensDocument) {
   }  // Windows는 열린 파일을 지울 수 없으므로 편집기를 먼저 닫음
   std::filesystem::remove(std::filesystem::u8path(path));
   std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
+  RemoveVersions(path);
 }
 
 namespace {
@@ -171,6 +181,7 @@ std::string FreshDocument(const std::string& name) {
   const std::string path = TempPath(name);
   std::filesystem::remove(std::filesystem::u8path(path));
   std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
+  RemoveVersions(path);
   return path;
 }
 
@@ -241,6 +252,7 @@ TEST(Editor, ClearsJournalAfterSave) {
   }
   std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
   std::filesystem::remove(std::filesystem::u8path(path));
+  RemoveVersions(path);
 }
 
 TEST(Editor, RecoversJournalLeftByCrash) {
@@ -283,6 +295,7 @@ TEST(Editor, RecoversJournalLeftByCrash) {
   EXPECT_TRUE(saved == U"장애ㅃ보고서");
   EXPECT_FALSE(Exists(path + ".journal"));
   std::filesystem::remove(std::filesystem::u8path(path));
+  RemoveVersions(path);
 }
 
 TEST(Editor, KeepsUnmatchedJournalAsBackup) {
@@ -878,4 +891,73 @@ TEST(Editor, StatusBarShowsPageAndCharCounts) {
   const std::string narrow = editor.Draw({5, 60}).lines.back();
   EXPECT_FALSE(Contains(narrow, "쪽 "));
   EXPECT_TRUE(Contains(narrow, "1줄"));
+}
+
+TEST(Editor, CtrlSKeepsVersionsAndCtrlORestoresOne) {
+  const std::string path = FreshDocument("terdoc_editor_versions.tdoc");
+  {
+    Editor editor(path);
+    std::string error;
+    EXPECT_TRUE(editor.Open(error));
+    editor.set_report_source("2026-12-13 14:15", "web-01");
+    editor.HandleKey(Key::Ctrl('O'));  // 아직 남긴 버전이 없음
+    EXPECT_FALSE(editor.versions_open());
+    EXPECT_TRUE(Contains(editor.message(), "남긴 버전이 없음"));
+
+    Type(editor, "wkddo");
+    editor.HandleKey(Key::Ctrl('S'));
+    EXPECT_TRUE(Contains(editor.message(), "1번 버전"));
+    editor.HandleKey(Key::Ctrl('S'));  // 바뀐 것이 없으면 새로 남기지 않음
+    EXPECT_FALSE(Contains(editor.message(), "번 버전"));
+    editor.set_report_source("2026-12-13 14:20", "web-01");
+    Type(editor, " qhrhtj");
+    editor.HandleKey(Key::Ctrl('S'));
+    EXPECT_TRUE(Contains(editor.message(), "2번 버전"));
+
+    // 버전 창은 새 버전부터 보여 줌
+    editor.HandleKey(Key::Ctrl('O'));
+    EXPECT_TRUE(editor.versions_open());
+    EXPECT_EQ(editor.versions().size(), std::size_t{2});
+    EXPECT_EQ(editor.versions()[0].number, 2);
+    const Editor::View view = editor.Draw({8, 60});
+    EXPECT_TRUE(Contains(view.lines[5], "2번  2026-12-13 14:20  6자"));
+    EXPECT_TRUE(Contains(view.lines[6], "1번  2026-12-13 14:15  2자"));
+    Press(editor, KeyType::kDown);
+    EXPECT_EQ(editor.version_selected(), std::size_t{1});
+    Press(editor, KeyType::kEnter);  // 1번 버전으로 되돌림
+    EXPECT_FALSE(editor.versions_open());
+    EXPECT_EQ(editor.Text(), std::string("장애"));
+    EXPECT_TRUE(editor.modified());
+    EXPECT_TRUE(Contains(editor.message(), "1번 버전(2026-12-13 14:15)"));
+    editor.HandleKey(Key::Ctrl('Z'));  // 한 번에 되돌리기 전으로
+    EXPECT_EQ(editor.Text(), std::string("장애 보고서"));
+
+    // 다른 키를 누르면 창을 닫고 그 키를 처리함
+    editor.HandleKey(Key::Ctrl('O'));
+    Press(editor, KeyType::kEnd);
+    EXPECT_FALSE(editor.versions_open());
+    Type(editor, "!");
+    EXPECT_EQ(editor.Text(), std::string("장애 보고서!"));
+    EXPECT_TRUE(editor.HandleKey(Key::Ctrl('Q')));  // 저장 안 함: 한 번 더
+    EXPECT_FALSE(editor.HandleKey(Key::Ctrl('Q')));
+  }
+  {
+    // 버전 파일이 바뀌었으면 되돌리지 않음
+    std::ofstream(std::filesystem::u8path(
+                      terdoc::VersionStore(path).VersionPath(1)),
+                  std::ios::binary | std::ios::trunc)
+        << "TERDOC 1\n바뀐 글";
+    Editor editor(path);
+    std::string error;
+    EXPECT_TRUE(editor.Open(error));
+    editor.HandleKey(Key::Ctrl('O'));
+    Press(editor, KeyType::kDown);
+    Press(editor, KeyType::kEnter);
+    EXPECT_EQ(editor.Text(), std::string("장애 보고서"));
+    EXPECT_TRUE(Contains(editor.message(), "해시가 목록과 다름"));
+    EXPECT_FALSE(editor.HandleKey(Key::Ctrl('Q')));
+  }
+  std::filesystem::remove(std::filesystem::u8path(path));
+  std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
+  RemoveVersions(path);
 }

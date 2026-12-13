@@ -22,14 +22,16 @@ namespace {
 constexpr char kHelp[] =
     "Ctrl+S 저장 | Ctrl+T 보고서 양식 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | "
     "Ctrl+L 비슷한 기록 | Ctrl+E 굵게 | Ctrl+U 밑줄 | Ctrl+D 정렬 | "
-    "Ctrl+P 쪽 나눔 | Ctrl+K 한/영 | "
+    "Ctrl+P 쪽 나눔 | Ctrl+O 버전 | Ctrl+K 한/영 | "
     "Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr char kReplaceHelp[] =
     "Tab 칸 바꿈 | Enter 바꾸고 다음 | Ctrl+A 모두 | Esc 끝";
 constexpr char kSimilarHelp[] = "↑↓ 고르기 | Enter 인용 넣기 | Esc 닫기";
+constexpr char kVersionHelp[] = "↑↓ 고르기 | Enter 이 버전으로 | Esc 닫기";
 constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
 constexpr std::size_t kSimilarCount = 3;  // Ctrl+L로 보여 줄 기록 수
+constexpr int kVersionRows = 5;  // Ctrl+O 버전 창에 한 번에 보여 줄 버전 수
 
 bool IsMovement(KeyType type) {
   switch (type) {
@@ -218,6 +220,7 @@ std::string Score(double score) {
 Editor::Editor(std::string path)
     : path_(std::move(path)),
       reports_folder_(FolderOf(path_)),
+      version_store_(path_),
       message_(kHelp) {}
 
 void Editor::set_model_path(std::string path) {
@@ -437,6 +440,7 @@ bool Editor::Dispatch(const Key& key) {
     return true;
   }
   if (similar_open_ && DispatchSimilar(key)) return true;
+  if (versions_open_ && DispatchVersions(key)) return true;
   // 위아래로 이어서 움직일 때만 처음 칸을 기억함
   const bool vertical = key.type == KeyType::kUp ||
                         key.type == KeyType::kDown ||
@@ -491,6 +495,7 @@ bool Editor::Dispatch(const Key& key) {
       }
       if (key.ch == 'G') Find(true);  // 지난번에 찾은 글을 다음에서 찾음
       if (key.ch == 'L') OpenSimilar();
+      if (key.ch == 'O') OpenVersions();
       if (key.ch == 'T') InsertReportForm();
       if (key.ch == 'E') ToggleStyle(kBoldMark);
       if (key.ch == 'U') ToggleStyle(kUnderlineMark);
@@ -898,6 +903,115 @@ void Editor::InsertSimilar() {
              std::to_string(record.paragraph) + "번 문단 | Ctrl+Z 되돌리기";
 }
 
+void Editor::OpenVersions() {
+  std::string error;
+  std::vector<VersionInfo> list;
+  if (!version_store_.List(list, error)) {
+    message_ = error;
+    return;
+  }
+  if (list.empty()) {
+    message_ = "남긴 버전이 없음. Ctrl+S로 저장하면 버전이 남음";
+    return;
+  }
+  versions_.assign(list.rbegin(), list.rend());
+  version_selected_ = 0;
+  versions_open_ = true;
+  message_ = "버전 " + std::to_string(versions_.size()) + "개 | " +
+             kVersionHelp;
+}
+
+bool Editor::DispatchVersions(const Key& key) {
+  switch (key.type) {
+    case KeyType::kUp:
+      if (version_selected_ > 0) --version_selected_;
+      break;
+    case KeyType::kDown:
+      if (version_selected_ + 1 < versions_.size()) ++version_selected_;
+      break;
+    case KeyType::kEnter:
+      RestoreVersion();
+      return true;
+    case KeyType::kEscape:
+      CloseVersions();
+      message_ = "버전 창을 닫음";
+      return true;
+    case KeyType::kCtrl:
+      CloseVersions();
+      if (key.ch == 'O') {
+        message_ = "버전 창을 닫음";
+        return true;
+      }
+      return false;
+    default:
+      CloseVersions();  // 다른 키는 창을 닫고 평소처럼 처리함
+      return false;
+  }
+  const VersionInfo& info = versions_[version_selected_];
+  message_ = std::to_string(info.number) + "번 버전 (" + info.time + ") | " +
+             kVersionHelp;
+  return true;
+}
+
+void Editor::RestoreVersion() {
+  CommitComposing();
+  ClearSelection();
+  const VersionInfo info = versions_[version_selected_];
+  CloseVersions();
+  std::u32string text;
+  std::string error;
+  if (version_store_.Load(info.number, text, error) != VersionResult::kOk) {
+    message_ = "되돌리지 못함. " + error;
+    return;
+  }
+  const std::u32string current = buffer_.Text();
+  if (text == current) {
+    message_ = std::to_string(info.number) + "번 버전과 지금 문서가 같음";
+    return;
+  }
+  // 문서 전체를 한 번에 바꾸는 명령 하나라 Ctrl+Z 한 번에 돌아옴
+  history_.Seal();
+  history_.Execute(std::make_unique<ReplaceCommand>(
+                       std::vector<std::size_t>{0}, current, text),
+                   buffer_);
+  history_.Seal();
+  cursor_ = 0;
+  top_row_ = 0;
+  modified_ = true;
+  message_ = std::to_string(info.number) + "번 버전(" + info.time +
+             ")으로 되돌림 | Ctrl+Z 취소 | Ctrl+S 저장";
+}
+
+void Editor::CloseVersions() {
+  versions_open_ = false;
+  versions_.clear();
+  version_selected_ = 0;
+}
+
+std::vector<std::string> Editor::VersionPane(int cols, int max_rows) const {
+  std::vector<std::string> lines;
+  if (!versions_open_ || max_rows <= 0) return lines;
+  lines.push_back(FitWidth("── 버전 (" + version_store_.folder() + ") ──",
+                           cols));
+  // 고른 줄이 보이도록 창 높이에 맞춰 목록을 내려 보여 줌
+  const std::size_t rows = static_cast<std::size_t>(max_rows - 1);
+  std::size_t first = 0;
+  if (rows > 0 && version_selected_ >= rows) {
+    first = version_selected_ - rows + 1;
+  }
+  for (std::size_t i = first; i < versions_.size() && i < first + rows; ++i) {
+    const VersionInfo& info = versions_[i];
+    const bool selected = i == version_selected_;
+    const std::string line = FitWidth(
+        std::string(selected ? "▶ " : "  ") + std::to_string(info.number) +
+            "번  " + info.time + "  " + std::to_string(info.chars) + "자  " +
+            info.hash.substr(0, 8),
+        cols);
+    lines.push_back(selected ? ansi::Reverse() + line + ansi::Reset() : line);
+  }
+  return lines;
+}
+
 void Editor::CloseSimilar() {
   similar_open_ = false;
   similar_.clear();
@@ -1020,9 +1134,21 @@ void Editor::CommitComposing() {
 
 void Editor::Save() {
   std::string error;
-  if (SaveDocument(path_, buffer_.Text(), error)) {
+  const std::u32string text = buffer_.Text();
+  if (SaveDocument(path_, text, error)) {
     modified_ = false;
     message_ = "저장함: " + FileName(path_);
+    // 저장한 본문을 버전으로도 남김. 지난 버전과 같으면 새로 남기지 않음
+    VersionInfo version;
+    std::string version_error;
+    const VersionResult saved = version_store_.Save(
+        text, report_time_.empty() ? CurrentReportTime() : report_time_,
+        version, version_error);
+    if (saved == VersionResult::kOk) {
+      message_ += " (" + std::to_string(version.number) + "번 버전)";
+    } else if (saved != VersionResult::kUnchanged) {
+      message_ += " | 버전을 남기지 못함. " + version_error;
+    }
     // 저장한 문서가 새 기준이 되므로 입력 기록을 비우고 다시 셈
     buffer_.TakeChanges();
     if (journal_.is_open() && !journal_.Restart(error)) {
@@ -1043,8 +1169,11 @@ void Editor::MoveVertically(int lines) {
 Editor::View Editor::Draw(ScreenSize size) {
   const int cols = std::max(10, size.cols);
   // 비슷한 기록 창은 상태 표시줄 위에 두고, 문서 줄을 적어도 1줄 남김
+  const int pane_rows = std::max(0, size.rows - 2);
   const std::vector<std::string> pane =
-      SimilarPane(cols, std::max(0, size.rows - 2));
+      versions_open_
+          ? VersionPane(cols, std::min(pane_rows, kVersionRows + 1))
+          : SimilarPane(cols, pane_rows);
   const int text_rows =
       std::max(1, size.rows - 1 - static_cast<int>(pane.size()));
 

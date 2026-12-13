@@ -16,6 +16,7 @@
 #include "edit/edit_command.h"
 #include "edit/piece_table.h"
 #include "file/input_journal.h"
+#include "file/version_store.h"
 #include "input/hangul_composer.h"
 #include "terminal/key.h"
 #include "terminal/terminal.h"
@@ -74,7 +75,13 @@ class Editor {
   // 지금 문서의 유형 글 (예: "유형 디스크 83%"). 모델이 없거나 문서가 비면 ""
   std::string TypeLabel();
 
+  // Ctrl+O로 연 버전 창이 열려 있으면 true. 목록은 새 버전부터
+  bool versions_open() const { return versions_open_; }
+  const std::vector<VersionInfo>& versions() const { return versions_; }
+  std::size_t version_selected() const { return version_selected_; }
+
   // Ctrl+T 장애 보고서 양식에 넣을 시각과 장비 이름을 정함 (테스트용).
+  // Ctrl+S로 남기는 버전의 시각도 같이 씀.
   // 비워 두면 지금 시각과 이 컴퓨터 이름을 씀
   void set_report_source(std::string time, std::string host);
 
@@ -101,6 +108,16 @@ class Editor {
   void CloseSimilar();
   // 비슷한 기록 창의 화면 줄들 (화면 폭 cols, 최대 max_rows줄)
   std::vector<std::string> SimilarPane(int cols, int max_rows) const;
+  // 남긴 버전 목록을 아래 창에 보여 줌 (새 버전부터)
+  void OpenVersions();
+  // 버전 창이 열려 있을 때 누른 키를 처리함. 창에서 쓰지 않는 키면 창을
+  // 닫고 false를 반환해 평소처럼 처리하게 함
+  bool DispatchVersions(const Key& key);
+  // 고른 버전으로 문서 전체를 바꿈. 한 번의 되돌리기로 돌아옴
+  void RestoreVersion();
+  void CloseVersions();
+  // 버전 창의 화면 줄들 (화면 폭 cols, 최대 max_rows줄)
+  std::vector<std::string> VersionPane(int cols, int max_rows) const;
   // 모델 파일을 처음 한 번 읽어 분류기를 돌려줌. 모델이 없으면 nullptr
   TypeGuesser* Guesser();
   // 장애 보고서 양식을 넣음. 이미 양식이 있으면 유형 칸만 다시 채움
@@ -155,6 +172,10 @@ class Editor {
   bool similar_open_ = false;
   std::vector<SimilarRecord> similar_;
   std::size_t similar_selected_ = 0;
+  VersionStore version_store_;  // 저장할 때마다 버전을 남김
+  bool versions_open_ = false;
+  std::vector<VersionInfo> versions_;  // 버전 창의 목록 (새 버전부터)
+  std::size_t version_selected_ = 0;
   std::string model_path_;
   bool model_tried_ = false;  // 모델 파일은 처음 한 번만 읽음
   std::unique_ptr<TypeGuesser> guesser_;  // 모델을 읽었을 때만 있음
