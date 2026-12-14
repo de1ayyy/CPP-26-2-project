@@ -79,6 +79,10 @@ class Editor {
   bool versions_open() const { return versions_open_; }
   const std::vector<VersionInfo>& versions() const { return versions_; }
   std::size_t version_selected() const { return version_selected_; }
+  // 버전 창의 검사 결과 (versions()와 같은 순서)
+  const std::vector<VersionState>& version_states() const {
+    return version_states_;
+  }
 
   // Ctrl+T 장애 보고서 양식에 넣을 시각과 장비 이름을 정함 (테스트용).
   // Ctrl+S로 남기는 버전의 시각도 같이 씀.
@@ -176,6 +180,7 @@ class Editor {
   bool versions_open_ = false;
   std::vector<VersionInfo> versions_;  // 버전 창의 목록 (새 버전부터)
   std::size_t version_selected_ = 0;
+  std::vector<VersionState> version_states_;  // 창을 열 때 해시 체인 검사
   std::string model_path_;
   bool model_tried_ = false;  // 모델 파일은 처음 한 번만 읽음
   std::unique_ptr<TypeGuesser> guesser_;  // 모델을 읽었을 때만 있음

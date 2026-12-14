@@ -951,6 +951,15 @@ TEST(Editor, CtrlSKeepsVersionsAndCtrlORestoresOne) {
     std::string error;
     EXPECT_TRUE(editor.Open(error));
     editor.HandleKey(Key::Ctrl('O'));
+    // 창을 열 때 검사해 바뀐 버전을 표시함
+    EXPECT_TRUE(Contains(editor.message(), "1번 버전부터 맞지 않음"));
+    EXPECT_EQ(editor.version_states().size(), std::size_t{2});
+    EXPECT_TRUE(editor.version_states()[0] == terdoc::VersionState::kOk);
+    EXPECT_TRUE(editor.version_states()[1] ==
+                terdoc::VersionState::kFileChanged);
+    const Editor::View view = editor.Draw({8, 70});
+    EXPECT_FALSE(Contains(view.lines[5], "[파일"));
+    EXPECT_TRUE(Contains(view.lines[6], "[파일이 바뀜]"));
     Press(editor, KeyType::kDown);
     Press(editor, KeyType::kEnter);
     EXPECT_EQ(editor.Text(), std::string("장애 보고서"));

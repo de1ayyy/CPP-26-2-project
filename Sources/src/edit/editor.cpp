@@ -914,11 +914,24 @@ void Editor::OpenVersions() {
     message_ = "남긴 버전이 없음. Ctrl+S로 저장하면 버전이 남음";
     return;
   }
+  // 창을 열 때마다 해시 체인과 파일 해시를 검사해 바뀐 버전을 표시함
+  VerifyReport report;
+  if (!version_store_.Verify(report, error)) {
+    message_ = error;
+    return;
+  }
   versions_.assign(list.rbegin(), list.rend());
+  version_states_.clear();
+  for (auto it = report.checks.rbegin(); it != report.checks.rend(); ++it) {
+    version_states_.push_back(it->state);
+  }
   version_selected_ = 0;
   versions_open_ = true;
-  message_ = "버전 " + std::to_string(versions_.size()) + "개 | " +
-             kVersionHelp;
+  message_ = "버전 " + std::to_string(versions_.size()) + "개 | ";
+  if (!report.ok()) {
+    message_ += std::to_string(report.first_broken) + "번 버전부터 맞지 않음 | ";
+  }
+  message_ += kVersionHelp;
 }
 
 bool Editor::DispatchVersions(const Key& key) {
@@ -985,6 +998,7 @@ void Editor::RestoreVersion() {
 void Editor::CloseVersions() {
   versions_open_ = false;
   versions_.clear();
+  version_states_.clear();
   version_selected_ = 0;
 }
 
@@ -1002,10 +1016,15 @@ std::vector<std::string> Editor::VersionPane(int cols, int max_rows) const {
   for (std::size_t i = first; i < versions_.size() && i < first + rows; ++i) {
     const VersionInfo& info = versions_[i];
     const bool selected = i == version_selected_;
+    std::string mark;
+    if (i < version_states_.size() &&
+        version_states_[i] != VersionState::kOk) {
+      mark = std::string("  [") + StateName(version_states_[i]) + "]";
+    }
     const std::string line = FitWidth(
         std::string(selected ? "▶ " : "  ") + std::to_string(info.number) +
             "번  " + info.time + "  " + std::to_string(info.chars) + "자  " +
-            info.hash.substr(0, 8),
+            info.hash.substr(0, 8) + mark,
         cols);
     lines.push_back(selected ? ansi::Reverse() + line + ansi::Reset() : line);
   }
