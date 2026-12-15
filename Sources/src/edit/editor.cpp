@@ -13,6 +13,7 @@
 #include "edit/report_template.h"
 #include "edit/text_format.h"
 #include "edit/text_search.h"
+#include "file/command_record.h"
 #include "file/document_file.h"
 #include "text/utf8.h"
 
@@ -22,13 +23,15 @@ namespace {
 constexpr char kHelp[] =
     "Ctrl+S 저장 | Ctrl+T 보고서 양식 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | "
     "Ctrl+L 비슷한 기록 | Ctrl+E 굵게 | Ctrl+U 밑줄 | Ctrl+D 정렬 | "
-    "Ctrl+P 쪽 나눔 | Ctrl+O 버전 | Ctrl+K 한/영 | "
+    "Ctrl+P 쪽 나눔 | Ctrl+O 버전 | Ctrl+W 명령 기록 | Ctrl+K 한/영 | "
     "Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr char kReplaceHelp[] =
     "Tab 칸 바꿈 | Enter 바꾸고 다음 | Ctrl+A 모두 | Esc 끝";
 constexpr char kSimilarHelp[] = "↑↓ 고르기 | Enter 인용 넣기 | Esc 닫기";
 constexpr char kVersionHelp[] = "↑↓ 고르기 | Enter 이 버전으로 | Esc 닫기";
+constexpr char kRecordHelp[] =
+    "Enter 실행해 넣기 | @파일 시작-끝은 로그 구간 | Esc 취소";
 constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
 constexpr std::size_t kSimilarCount = 3;  // Ctrl+L로 보여 줄 기록 수
 constexpr int kVersionRows = 5;  // Ctrl+O 버전 창에 한 번에 보여 줄 버전 수
@@ -439,6 +442,10 @@ bool Editor::Dispatch(const Key& key) {
     DispatchSearch(key);
     return true;
   }
+  if (recording_) {
+    DispatchRecord(key);
+    return true;
+  }
   if (similar_open_ && DispatchSimilar(key)) return true;
   if (versions_open_ && DispatchVersions(key)) return true;
   // 위아래로 이어서 움직일 때만 처음 칸을 기억함
@@ -496,6 +503,11 @@ bool Editor::Dispatch(const Key& key) {
       if (key.ch == 'G') Find(true);  // 지난번에 찾은 글을 다음에서 찾음
       if (key.ch == 'L') OpenSimilar();
       if (key.ch == 'O') OpenVersions();
+      if (key.ch == 'W') {
+        recording_ = true;
+        record_input_.clear();
+        message_ = std::string("명령 기록: | ") + kRecordHelp;
+      }
       if (key.ch == 'T') InsertReportForm();
       if (key.ch == 'E') ToggleStyle(kBoldMark);
       if (key.ch == 'U') ToggleStyle(kUnderlineMark);
@@ -600,6 +612,63 @@ bool Editor::Dispatch(const Key& key) {
     message_ = "블록 모드: 방향키로 선택함 | Esc 취소";
   }
   return true;
+}
+
+void Editor::DispatchRecord(const Key& key) {
+  // 명령은 영문이 많으므로 두벌식으로 조합하지 않고 누른 글자 그대로 받음
+  switch (key.type) {
+    case KeyType::kChar:
+      AppendUtf8(key.ch, record_input_);
+      break;
+    case KeyType::kBackspace: {
+      std::vector<CodePoint> chars = DecodeUtf8(record_input_);
+      if (!chars.empty()) chars.pop_back();
+      record_input_ = EncodeUtf8(chars);
+      break;
+    }
+    case KeyType::kEnter:
+      InsertRecord();
+      return;
+    case KeyType::kEscape:
+      recording_ = false;
+      message_ = "명령 기록 취소";
+      return;
+    case KeyType::kCtrl:
+      if (key.ch == 'W') {
+        recording_ = false;
+        message_ = "명령 기록 취소";
+        return;
+      }
+      break;
+    default:
+      break;  // 입력 중에는 다른 키로 문서를 바꾸지 않음
+  }
+  message_ = "명령 기록: " + record_input_ + " | " + kRecordHelp;
+}
+
+void Editor::InsertRecord() {
+  const std::string time =
+      report_time_.empty() ? CurrentReportTime() : report_time_;
+  std::string record;
+  std::string error;
+  if (!MakeRecord(record_input_, time, record, error)) {
+    // 입력은 그대로 두어 고쳐서 다시 실행할 수 있게 함
+    message_ = "명령 기록: " + record_input_ + " | " + error;
+    return;
+  }
+  recording_ = false;
+  ClearSelection();
+  const std::u32string& text = buffer_.Text();
+  // 기록은 줄 처음부터 넣음
+  if (cursor_ > 0 && text[cursor_ - 1] != U'\n') record = "\n" + record;
+  const std::vector<CodePoint> chars = DecodeUtf8(record);
+  history_.Seal();
+  Insert(std::u32string(chars.begin(), chars.end()));
+  history_.Seal();
+  const std::size_t lines =
+      static_cast<std::size_t>(std::count(record.begin(), record.end(), '\n'));
+  message_ = "기록을 넣음 (" + std::to_string(lines) +
+             "줄) | Ctrl+Z 되돌리기 | --verify로 변조 검사";
 }
 
 void Editor::DispatchSearch(const Key& key) {

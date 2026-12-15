@@ -7,6 +7,7 @@
 
 #include "ai/text_classifier.h"
 #include "edit/editor.h"
+#include "file/command_record.h"
 #include "file/document_file.h"
 #include "file/input_journal.h"
 #include "file/version_store.h"
@@ -969,4 +970,41 @@ TEST(Editor, CtrlSKeepsVersionsAndCtrlORestoresOne) {
   std::filesystem::remove(std::filesystem::u8path(path));
   std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
   RemoveVersions(path);
+}
+
+TEST(Editor, InsertsCommandRecordAtCursor) {
+  Editor editor("문서.tdoc");
+  editor.set_report_source("2026-12-15 22:50", "web-03");
+  Type(editor, "증상");
+  editor.HandleKey(Key::Ctrl('W'));
+  EXPECT_TRUE(editor.recording());
+  // 한글 모드여도 명령은 누른 글자 그대로 받음
+  Type(editor, "echo hellp");
+  Press(editor, KeyType::kBackspace);
+  Type(editor, "o");
+  EXPECT_TRUE(Contains(editor.message(), "명령 기록: echo hello"));
+  Press(editor, KeyType::kEnter);
+  EXPECT_FALSE(editor.recording());
+  const std::string text = editor.Text();
+  // 줄 중간이면 다음 줄부터 넣음
+  EXPECT_TRUE(Contains(text, "증상\n[명령 기록] 2026-12-15 22:50 | "
+                             "echo hello | 종료 0 | 1줄 | 해시 "));
+  EXPECT_TRUE(Contains(text, "\n| hello\n[기록 끝]\n"));
+  EXPECT_EQ(terdoc::CheckRecords(text).size(), std::size_t{1});
+  EXPECT_TRUE(terdoc::CheckRecords(text)[0].ok);
+  EXPECT_TRUE(Contains(editor.message(), "기록을 넣음 (4줄)"));
+
+  // 한 번의 되돌리기로 기록 전체가 빠짐
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.Text(), std::string("증상"));
+
+  // 잘못된 입력은 알리고 입력 칸을 그대로 둠, Esc로 취소
+  editor.HandleKey(Key::Ctrl('W'));
+  Type(editor, "@app.log");
+  Press(editor, KeyType::kEnter);
+  EXPECT_TRUE(editor.recording());
+  EXPECT_TRUE(Contains(editor.message(), "줄 범위가 없음"));
+  Press(editor, KeyType::kEscape);
+  EXPECT_FALSE(editor.recording());
+  EXPECT_EQ(editor.Text(), std::string("증상"));
 }

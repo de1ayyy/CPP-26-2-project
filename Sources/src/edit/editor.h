@@ -59,6 +59,8 @@ class Editor {
   bool searching() const { return searching_; }
   // Ctrl+R로 연 바꾸기 입력 중이면 true
   bool replacing() const { return replacing_; }
+  // Ctrl+W로 연 명령 기록 입력 중이면 true
+  bool recording() const { return recording_; }
   bool modified() const { return modified_; }
   const std::string& message() const { return message_; }
 
@@ -102,6 +104,10 @@ class Editor {
   void ReplaceAll();
   // 찾기·바꾸기 입력을 상태 표시줄 안내로 만듦
   std::string SearchPrompt() const;
+  // 명령 기록 입력 중에 누른 키를 처리함
+  void DispatchRecord(const Key& key);
+  // 입력한 명령을 실행하거나 로그 구간을 읽어 커서 자리에 기록으로 넣음
+  void InsertRecord();
   // 커서가 있는 문단과 비슷한 지난 기록을 찾아 아래 창에 보여 줌
   void OpenSimilar();
   // 비슷한 기록 창이 열려 있을 때 누른 키를 처리함. 창에서 쓰지 않는 키면
@@ -171,6 +177,8 @@ class Editor {
   bool editing_replacement_ = false;  // true면 입력한 글이 바꿀 글에 들어감
   // 찾을 글과 바꿀 글을 입력할 때 쓰는 한글 조합기
   HangulComposer query_composer_;
+  bool recording_ = false;
+  std::string record_input_;  // Ctrl+W로 입력하는 명령 (UTF-8)
   std::string reports_folder_;
   std::unique_ptr<ReportAssistant> assistant_;  // 처음 Ctrl+L을 누를 때 만듦
   bool similar_open_ = false;

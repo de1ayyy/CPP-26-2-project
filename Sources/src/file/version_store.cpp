@@ -8,6 +8,7 @@
 #include <system_error>
 #include <utility>
 
+#include "file/command_record.h"
 #include "file/document_file.h"
 #include "file/sha256.h"
 #include "text/utf8.h"
@@ -291,6 +292,33 @@ bool VersionStore::Verify(VerifyReport& report, std::string& error) const {
   return true;
 }
 
+namespace {
+
+// 문서 안의 명령·로그 기록을 검사해 결과를 적음. 바뀐 기록이 없으면 true
+bool VerifyRecords(const std::string& path, std::ostream& out) {
+  std::u32string text;
+  if (LoadDocument(path, text) != LoadResult::kOk) return true;
+  std::string utf8;
+  for (CodePoint ch : text) AppendUtf8(ch, utf8);
+  const std::vector<RecordCheck> checks = CheckRecords(utf8);
+  if (checks.empty()) return true;
+  std::size_t broken = 0;
+  for (const RecordCheck& check : checks) {
+    if (check.ok) continue;
+    ++broken;
+    out << check.line << "번째 줄 기록이 바뀜: " << check.header << "\n";
+  }
+  if (broken == 0) {
+    out << "명령·로그 기록 " << checks.size() << "개 모두 맞음\n";
+    return true;
+  }
+  out << "명령·로그 기록 " << checks.size() << "개 중 " << broken
+      << "개가 바뀜\n";
+  return false;
+}
+
+}  // namespace
+
 int RunVerifyCommand(const std::vector<std::string>& args, std::ostream& out,
                      std::ostream& err) {
   if (args.size() != 1) {
@@ -305,23 +333,26 @@ int RunVerifyCommand(const std::vector<std::string>& args, std::ostream& out,
     err << error << "\n";
     return 1;
   }
+  bool ok = true;
   if (versions.empty()) {
     out << "남긴 버전이 없음: " << store.folder() << "\n";
-    return 0;
+  } else {
+    for (std::size_t i = 0; i < versions.size(); ++i) {
+      const VersionInfo& info = versions[i];
+      out << info.number << "번  " << info.time << "  " << info.chars
+          << "자  " << info.hash.substr(0, 8) << "  "
+          << StateName(report.checks[i].state) << "\n";
+    }
+    if (report.ok()) {
+      out << "버전 " << versions.size() << "개 모두 맞음 (마지막 체인 "
+          << versions.back().chain.substr(0, 16) << ")\n";
+    } else {
+      out << report.first_broken << "번 버전부터 맞지 않음\n";
+      ok = false;
+    }
   }
-  for (std::size_t i = 0; i < versions.size(); ++i) {
-    const VersionInfo& info = versions[i];
-    out << info.number << "번  " << info.time << "  " << info.chars << "자  "
-        << info.hash.substr(0, 8) << "  "
-        << StateName(report.checks[i].state) << "\n";
-  }
-  if (report.ok()) {
-    out << "버전 " << versions.size() << "개 모두 맞음 (마지막 체인 "
-        << versions.back().chain.substr(0, 16) << ")\n";
-    return 0;
-  }
-  out << report.first_broken << "번 버전부터 맞지 않음\n";
-  return 1;
+  if (!VerifyRecords(args[0], out)) ok = false;
+  return ok ? 0 : 1;
 }
 
 }  // namespace terdoc
