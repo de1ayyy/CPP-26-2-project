@@ -155,6 +155,9 @@ TEST(CommandRecord, RunsShellCommand) {
   EXPECT_TRUE(terdoc::RunShellCommand("echo hello", output, error));
   EXPECT_EQ(output.lines, std::vector<std::string>{"hello"});
   EXPECT_EQ(output.exit_code, 0);
+  // 줄 끝 빈칸은 지움(Windows cmd의 echo는 && 앞 빈칸도 내보냄)
+  EXPECT_TRUE(terdoc::RunShellCommand("echo a  && echo b", output, error));
+  EXPECT_EQ(output.lines, (std::vector<std::string>{"a", "b"}));
   EXPECT_TRUE(terdoc::RunShellCommand("exit 3", output, error));
   EXPECT_EQ(output.exit_code, 3);
 }

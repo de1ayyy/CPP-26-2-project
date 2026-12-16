@@ -43,6 +43,7 @@ struct RecordOutput {
 };
 
 // 명령을 셸로 실행하고 표준 출력과 오류 출력을 함께 받음. 입력은 비워 둠.
+// 출력 줄 끝의 빈칸은 지움.
 // 실행하지 못하면 error에 이유를 적고 false
 bool RunShellCommand(const std::string& command, RecordOutput& output,
                      std::string& error);

@@ -185,6 +185,12 @@ bool RunShellCommand(const std::string& command, RecordOutput& output,
   output.exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 #endif
   SplitOutput(text, output);
+  // 줄 끝 빈칸은 지움. Windows cmd의 echo는 "echo a < NUL"의 '<' 앞
+  // 빈칸까지 내보내므로, 운영체제마다 같은 기록이 되게 함
+  for (std::string& line : output.lines) {
+    const std::size_t last = line.find_last_not_of(' ');
+    line.erase(last == std::string::npos ? 0 : last + 1);
+  }
   return true;
 }
 
