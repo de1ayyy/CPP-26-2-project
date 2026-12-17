@@ -169,7 +169,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 ## 테스트
 
 ```sh
-make test                                 # 전체 테스트 (257개)
+make test                                 # 전체 테스트 (270개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식, 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
@@ -189,12 +189,13 @@ make odr                                  # 같은 이름을 파일마다 다르
 | 테스트 묶음 | 개수 | 확인하는 것 |
 | --- | --- | --- |
 | Utf8, DisplayWidth | 11 | UTF-8 변환(큰 문서를 바로 u32string으로 풀기 포함), 한글 2칸 폭 |
-| KeyDecoder | 12 | 방향키·Ctrl 조합·UTF-8 글자 해석 |
+| KeyDecoder | 16 | 방향키·Ctrl 조합·UTF-8 글자 해석, 터미널마다 다른 시퀀스, 깨진 시퀀스 |
+| Terminal | 4 | 가짜 터미널로 키 읽기(나뉘어 온 바이트, ESC 뒤 기다리기), 출력 모으기, 화면 속성 |
 | HangulComposer | 8 | 두벌식 조합, 겹받침, 받침 이동, 자모 지우기 |
 | PieceTable | 8 | 넣기·지우기, 조각 이어 붙이기, 변경 기록 |
 | CursorMotion, Screen | 15 | 커서 이동, 바뀐 줄만 다시 그리기, 바뀐 칸만 보내기와 속성 다시 켜기, 칸 끼워 넣기·지우기, 화면 밀기, 무작위 편집 500번이 전체 다시 그리기와 같은 화면인지 |
-| VirtualTerminal | 4 | 검사용 가상 터미널: 폭 2칸 글자와 속성, 줄 끝 칸의 커서, 스크롤 영역, 칸 끼워 넣기·지우기 |
-| RedrawEval | 2 | 전송량 측정(전체 > 1차 > 2차)과 명령 오류 |
+| VirtualTerminal | 5 | 검사용 가상 터미널: 폭 2칸 글자와 속성, 줄 끝 칸의 커서, 스크롤 영역, 칸 끼워 넣기·지우기, 모르는 제어 세기 |
+| RedrawEval | 3 | 전송량 측정(전체 > 1차 > 2차), 예시 보고서로 명령 전체 실행, 명령 오류 |
 | Editor | 42 | 키 입력부터 화면까지: 블록, 되돌리기, 찾기·바꾸기, 서식, 쪽 나누기, 버전, 명령 기록, 비슷한 기록 창, 조치 초안 창 |
 | EditCommand | 7 | 되돌리기 명령 객체 |
 | DocumentFile, InputJournal, JournalWriter, JournalReplay | 19 | 저장·열기, 입력 기록, 강제 종료 후 복구 |
@@ -212,8 +213,8 @@ make odr                                  # 같은 이름을 파일마다 다르
 | NeuralNet | 8 | Softmax, Dense, ReLU, He 초기화, 역전파 기울기 검사, XOR 학습, 저장 |
 | TextClassifier | 7 | 데이터 읽기, 해싱 특징, 나이브 베이즈, DNN 학습·저장 |
 | ReportAssistant | 3 | 지금 문서를 뺀 검색, 인용 글과 출처 |
-| TypeGuesser | 4 | 상태 표시줄 유형(0.5 미만이면 후보 2개), 모델 읽기 |
-| AiCommands | 8 | 명령줄 AI 명령의 출력과 오류 |
+| TypeGuesser | 5 | 상태 표시줄 유형(0.5 미만이면 후보 2개, 0.49 경계, 유형이 하나뿐일 때), 모델 읽기 |
+| AiCommands | 10 | 명령줄 AI 명령의 출력, 명령마다 틀린 인자와 없는 파일 |
 | LogParser | 9 | 숫자 가리기, Drain 묶기, 묶는 기준 0.5 경계, 묶음 정확도, CSV 읽기 |
 | LogSummary | 5 | 새로 나옴·급증·많음, 급증 기준, 오류 낱말, 요약 기록의 해시 |
 | ActionDraft | 7 | 문장 나누기, 보고서 칸 읽기, 질의, MMR과 점수 순, 근거 검증 4가지 상태, 바뀐 근거 빼기 |
