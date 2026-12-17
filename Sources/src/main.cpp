@@ -67,6 +67,8 @@ void PrintUsage() {
       << "                      TF·TF-IDF·BM25 검색 정확도 비교와 교차 검증\n"
       << "  terdoc --train <학습 파일> <평가 파일> <모델 파일>\n"
       << "                      장애 유형 분류 DNN 학습과 평가\n"
+      << "  terdoc --train-eval <학습 파일> <평가 파일>\n"
+      << "                      검증용 분리로 에폭·가중치 감쇠 고르기, 5겹 교차 검증\n"
       << "  terdoc --classify <모델 파일> <문장>\n"
       << "                      문장의 장애 유형 분류\n"
       << "  terdoc --logs <로그 파일> [시작-끝]\n"
@@ -263,6 +265,9 @@ int main(int argc, char* argv[]) {
   }
   if (option == "--train") {
     return terdoc::RunTrainCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--train-eval") {
+    return terdoc::RunTrainEvalCommand(rest, std::cout, std::cerr);
   }
   if (option == "--classify") {
     return terdoc::RunClassifyCommand(rest, std::cout, std::cerr);

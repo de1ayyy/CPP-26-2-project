@@ -31,6 +31,9 @@ struct AdamOptions {
   double beta1 = 0.9;
   double beta2 = 0.999;
   double epsilon = 1e-8;
+  // 가중치 감쇠(AdamW 방식): 고칠 때마다 가중치를 learning_rate × weight_decay만큼
+  // 줄여 큰 가중치를 억누름(과적합을 줄임). 편향에는 쓰지 않음. 0이면 쓰지 않음
+  double weight_decay = 0.0;
 };
 
 // 모든 층의 부모 클래스 (추상 클래스)

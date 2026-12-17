@@ -142,7 +142,7 @@ TEST(TextClassifier, SavesAndLoadsModelWithLabels) {
 }
 
 TEST(TextClassifier, ClassifiesHeldOutSampleData) {
-  // data/의 학습 데이터 180문장으로 학습하고, 학습에 쓰지 않은 60문장으로 평가함
+  // data/의 학습 데이터 192문장으로 학습하고, 학습에 쓰지 않은 60문장으로 평가함
   std::vector<std::string> labels;
   std::vector<Example> train;
   std::vector<Example> test;
@@ -150,7 +150,7 @@ TEST(TextClassifier, ClassifiesHeldOutSampleData) {
   EXPECT_TRUE(terdoc::LoadExamples("data/train.tsv", labels, train, error));
   EXPECT_TRUE(terdoc::LoadExamples("data/test.tsv", labels, test, error));
   EXPECT_EQ(labels.size(), std::size_t{6});
-  EXPECT_EQ(train.size(), std::size_t{180});
+  EXPECT_EQ(train.size(), std::size_t{192});
   EXPECT_EQ(test.size(), std::size_t{60});
   if (test.empty()) return;
 
@@ -173,5 +173,7 @@ TEST(TextClassifier, ClassifiesHeldOutSampleData) {
   // 6개 중 하나를 고르는 데 찍으면 약 0.17. 둘 다 0.8 이상이어야 함
   EXPECT_TRUE(mlp_accuracy >= 0.8);
   EXPECT_TRUE(bayes_accuracy >= 0.8);
-  EXPECT_NEAR(mlp_accuracy, 52.0 / 60, 1e-9);  // 12/5 측정값 (시드 42)
+  // 12/5 측정값 52/60, 12/17 지연 표현 문장 12개를 더한 뒤 53/60 (시드 42)
+  EXPECT_NEAR(mlp_accuracy, 53.0 / 60, 1e-9);
+  EXPECT_NEAR(bayes_accuracy, 54.0 / 60, 1e-9);
 }

@@ -47,7 +47,8 @@ bool ReadString(std::istream& in, std::string& text) {
 // Adam 한 번: 기울기 평균과 제곱 평균을 갱신하고, 처음 몇 번의 치우침을
 // 보정한 값으로 가중치를 고침
 void AdamUpdate(const AdamOptions& options, int step, double scale,
-                Vector& values, Vector& grads, Vector& m, Vector& v) {
+                double decay, Vector& values, Vector& grads, Vector& m,
+                Vector& v) {
   const double correction1 = 1.0 - std::pow(options.beta1, step);
   const double correction2 = 1.0 - std::pow(options.beta2, step);
   for (std::size_t i = 0; i < values.size(); ++i) {
@@ -56,8 +57,11 @@ void AdamUpdate(const AdamOptions& options, int step, double scale,
     v[i] = options.beta2 * v[i] + (1.0 - options.beta2) * g * g;
     const double m_hat = m[i] / correction1;
     const double v_hat = v[i] / correction2;
+    const double before = values[i];
     values[i] -= options.learning_rate * m_hat /
                  (std::sqrt(v_hat) + options.epsilon);
+    // 감쇠는 고치기 전 값에 비례해 따로 뺌 (0이면 전과 같은 계산)
+    if (decay != 0.0) values[i] -= options.learning_rate * decay * before;
     grads[i] = 0.0;
   }
 }
@@ -115,9 +119,9 @@ Vector Dense::Backward(const Vector& output_grad) {
 }
 
 void Dense::Update(const AdamOptions& options, int step, double scale) {
-  AdamUpdate(options, step, scale, weights_, weight_grad_, weight_m_,
-             weight_v_);
-  AdamUpdate(options, step, scale, bias_, bias_grad_, bias_m_, bias_v_);
+  AdamUpdate(options, step, scale, options.weight_decay, weights_,
+             weight_grad_, weight_m_, weight_v_);
+  AdamUpdate(options, step, scale, 0.0, bias_, bias_grad_, bias_m_, bias_v_);
 }
 
 void Dense::Save(std::ostream& out) const {

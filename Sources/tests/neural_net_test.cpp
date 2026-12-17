@@ -133,6 +133,29 @@ TEST(NeuralNet, LearnsXorWithHiddenLayer) {
   }
 }
 
+TEST(NeuralNet, WeightDecayShrinksWeightsButNotBias) {
+  // 기울기가 0이면 Adam 보폭도 0이라, 감쇠만 남아 가중치가
+  // learning_rate × weight_decay 비율로 줄고 편향은 그대로임
+  Dense dense(2, 1);
+  dense.weight(0, 0) = 1.0;
+  dense.weight(0, 1) = -2.0;
+  dense.bias(0) = 0.5;
+  dense.Forward({0.0, 0.0});
+  dense.Backward({0.0});
+  terdoc::AdamOptions adam;
+  adam.learning_rate = 0.1;
+  adam.weight_decay = 0.5;
+  dense.Update(adam, 1, 1.0);
+  EXPECT_NEAR(dense.weight(0, 0), 1.0 * (1 - 0.05), 1e-12);
+  EXPECT_NEAR(dense.weight(0, 1), -2.0 * (1 - 0.05), 1e-12);
+  EXPECT_NEAR(dense.bias(0), 0.5, 1e-12);
+  // 감쇠 0이면 그대로
+  adam.weight_decay = 0.0;
+  dense.Backward({0.0});
+  dense.Update(adam, 2, 1.0);
+  EXPECT_NEAR(dense.weight(0, 0), 0.95, 1e-12);
+}
+
 TEST(NeuralNet, SavesAndLoadsSamePredictions) {
   NeuralNet net = SmallNet(5);
   std::stringstream file;

@@ -67,7 +67,8 @@ struct MlpOptions {
   int epochs = 40;
   int batch_size = 16;
   double learning_rate = 0.005;
-  std::uint32_t seed = 42;  // 초기화와 섞기에 쓰는 난수 시드
+  double weight_decay = 0.0;  // AdamOptions::weight_decay
+  std::uint32_t seed = 42;    // 초기화와 섞기에 쓰는 난수 시드
 };
 
 // 입력(해싱 특징) → Dense → ReLU → Dense → Softmax

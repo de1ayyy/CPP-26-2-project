@@ -29,6 +29,12 @@ int RunSearchEvalCommand(const std::vector<std::string>& args,
 int RunTrainCommand(const std::vector<std::string>& args, std::ostream& out,
                     std::ostream& err);
 
+// terdoc --train-eval <학습 파일> <평가 파일>
+// 학습 데이터의 1/5을 검증용으로 떼어 DNN의 에폭 수와 가중치 감쇠를 고르고,
+// 고른 설정을 평가 데이터와 5겹 교차 검증으로 나이브 베이즈와 비교함.
+int RunTrainEvalCommand(const std::vector<std::string>& args,
+                        std::ostream& out, std::ostream& err);
+
 // terdoc --classify <모델 파일> <문장>
 // 문장의 장애 유형별 확률을 보여 줌.
 int RunClassifyCommand(const std::vector<std::string>& args,

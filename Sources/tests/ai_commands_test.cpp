@@ -120,6 +120,32 @@ TEST(AiCommands, DraftEvalComparesMmrAndCatchesChangedEvidence) {
                                        "terdoc_draft_eval"));
 }
 
+TEST(AiCommands, TrainEvalChoosesSettingsWithoutTestData) {
+  std::ostringstream out;
+  std::ostringstream err;
+  EXPECT_EQ(terdoc::RunTrainEvalCommand({"data/train.tsv", "data/test.tsv"},
+                                        out, err),
+            0);
+  const std::string text = out.str();
+  EXPECT_TRUE(Contains(text, "검증용 분리: 학습 156문장으로 학습, 검증 36문장"));
+  // 기본값보다 나은 설정이 없어 기본값을 그대로 씀 (12/17 측정)
+  EXPECT_TRUE(Contains(text, "고른 설정 (기본값보다 높을 때만 바꿈): 에폭 40"));
+  EXPECT_TRUE(Contains(text, "DNN 기본값                     0.883"));
+  EXPECT_TRUE(Contains(text, "나이브 베이즈                  0.900"));
+  EXPECT_TRUE(Contains(text, "5겹 교차 검증 (252문장"));
+  EXPECT_TRUE(Contains(text, "평균  0.778 ± 0.059"));
+  EXPECT_TRUE(err.str().empty());
+
+  std::ostringstream usage;
+  EXPECT_EQ(terdoc::RunTrainEvalCommand({"data/train.tsv"}, out, usage), 1);
+  EXPECT_TRUE(Contains(usage.str(), "사용법"));
+  std::ostringstream missing;
+  EXPECT_EQ(terdoc::RunTrainEvalCommand({"없는.tsv", "data/test.tsv"}, out,
+                                        missing),
+            1);
+  EXPECT_FALSE(missing.str().empty());
+}
+
 TEST(AiCommands, TrainSavesModelThatClassifyLoads) {
   const std::string model =
       (std::filesystem::temp_directory_path() / "terdoc_cmd_model.bin")
@@ -129,7 +155,7 @@ TEST(AiCommands, TrainSavesModelThatClassifyLoads) {
   EXPECT_EQ(terdoc::RunTrainCommand(
                 {"data/train.tsv", "data/test.tsv", model}, out, err),
             0);
-  EXPECT_TRUE(Contains(out.str(), "학습 데이터 180문장, 평가 데이터 60문장"));
+  EXPECT_TRUE(Contains(out.str(), "학습 데이터 192문장, 평가 데이터 60문장"));
   EXPECT_TRUE(Contains(out.str(), "나이브 베이즈"));
   EXPECT_TRUE(Contains(out.str(), "모델 저장"));
 

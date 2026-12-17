@@ -130,6 +130,7 @@ void MlpClassifier::Train(const std::vector<Example>& examples, int classes) {
   }
   AdamOptions adam;
   adam.learning_rate = options_.learning_rate;
+  adam.weight_decay = options_.weight_decay;
   std::vector<std::size_t> order(examples.size());
   std::iota(order.begin(), order.end(), 0);
   for (int epoch = 0; epoch < options_.epochs; ++epoch) {

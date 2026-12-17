@@ -30,7 +30,7 @@ Windows에서는 `xcopy /E /I data\reports %TEMP%\reports`로 복사하고, 아�
 | --- | --- | --- | --- |
 | 1. 한글 입력 | `./build/terdoc /tmp/reports/새보고서.tdoc` | 키보드가 영문 상태여도 `dkssud`를 치면 **안녕**이 됩니다. **Ctrl+K**로 한/영을 바꿉니다 | 상태 표시줄의 [한글]/[영문], 쪽 번호, 글자 수, 줄·칸 |
 | 2. 보고서 양식 | 같은 편집기에서 **Ctrl+T** | 제목, 일시, 장비, 유형, 영향과 증상·원인·조치·재발 방지 칸을 넣습니다. 일시는 지금 시각, 장비는 이 컴퓨터 이름으로 채웁니다 | 증상 칸 아래에 증상을 한 줄 씁니다 (예: 디스크가 가득 차서 로그를 못 씀) |
-| 3. 비슷한 장애 찾기 | 증상 줄에서 **Ctrl+L** | 지난 보고서에서 비슷한 문단 3개를 BM25로 찾습니다 | **Enter**로 고른 문단이 출처와 함께 들어갑니다 |
+| 3. 비슷한 장애 찾기 | 증상 줄에서 **Ctrl+L** | 지난 보고서에서 비슷한 문단 3개를 TF-IDF 코사인(보고서 점수는 문단 점수의 합)으로 찾습니다 | **Enter**로 고른 문단이 출처와 함께 들어갑니다 |
 | 4. 로그 요약 | **Ctrl+W**를 누르고 `#data/logs/web-03.log` 입력 | 가상 로그 1,200줄을 묶어 새로 나온 묶음, 급증한 묶음, 오류 묶음을 기록으로 넣습니다 | `[로그 요약]` 기록과 머리 줄의 해시 |
 | 5. 조치 초안 | **Ctrl+N** | 증상, 로그 요약, 유형으로 지난 보고서의 조치 문장 3개를 고릅니다 | 문장마다 `(출처: r01_disk_log_full.tdoc 4번 문단, 버전 없음)`과 관련도. **Enter**로 넣습니다 |
 | 6. 버전 남기기 | **Ctrl+S**, 몇 글자 고치고 다시 **Ctrl+S**, **Ctrl+O** | 저장할 때마다 `새보고서.tdoc.versions` 폴더에 버전을 남깁니다 | 버전 목록(번호, 시각, 글자 수, 해시). **Enter**로 그 버전으로 되돌립니다 |
@@ -43,9 +43,10 @@ Windows에서는 `xcopy /E /I data\reports %TEMP%\reports`로 복사하고, 아�
 
 | 기능 | 명령 | 볼 것 |
 | --- | --- | --- |
-| 비슷한 장애 찾기 | `./build/terdoc --search data/reports "로그가 쌓여서 디스크 공간이 없어요"` | 파일마다 가장 비슷한 문단 하나씩, 3개까지. `"ㄷㅅㅋ"`처럼 초성으로도 찾습니다 |
-| 검색 평가 | `./build/terdoc --search-eval data/reports data/queries.tsv` | 질의 40개로 토큰 나누기 2가지 × 점수 3가지(TF, TF-IDF, BM25)의 P@1, Recall@3, MRR |
+| 비슷한 장애 찾기 | `./build/terdoc --search data/reports "로그가 쌓여서 디스크 공간이 없어요"` | 비슷한 보고서 3개와 보고서마다 가장 비슷한 문단. 끝에 `bm25`나 `tf`를 붙이면 점수 방법이 바뀝니다. `"ㄷㅅㅋ"`처럼 초성으로도 찾습니다 |
+| 검색 평가 | `./build/terdoc --search-eval data/reports data/queries.tsv` | 질의 40개로 토큰 나누기 2가지 × 점수 3가지(TF, TF-IDF, BM25) × 보고서 점수 2가지(문단 합, 가장 높은 문단)의 P@1, Recall@3, MRR과 5겹 교차 검증 |
 | 유형 분류 학습 | `./build/terdoc --train data/train.tsv data/test.tsv model.bin` | 학습에 쓰지 않은 60문장의 정확도, macro-F1, 혼동 행렬. 나이브 베이즈와 비교합니다 |
+| 유형 분류 다시 평가 | `./build/terdoc --train-eval data/train.tsv data/test.tsv` | 학습 데이터의 1/5을 검증용으로 떼어 에폭 수와 가중치 감쇠를 고르고, 252문장 5겹 교차 검증으로 나이브 베이즈와 비교합니다 |
 | 유형 분류 | `./build/terdoc --classify model.bin "인증서 갱신을 깜빡함"` | 유형별 확률. `model.bin`이 지금 폴더에 있으면 편집기 상태 표시줄에도 유형이 나옵니다 |
 | 로그 요약 | `./build/terdoc --logs data/logs/web-03.log 1-600` | 평소 구간이라 "많음"만 나옵니다. 범위를 빼면 디스크가 차는 뒷부분까지 요약합니다 |
 | 로그 묶음 평가 | `./build/terdoc --log-eval data/loghub/*.csv` | Loghub 공개 표본 8개에서 단순 묶기와 Drain의 묶음 정확도, 요약 시간 |
@@ -144,7 +145,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 | `Sources/tools` | 실제 편집기를 가상 터미널에서 실행해 첫 화면 시간과 최대 메모리를 재는 스크립트 |
 | `Sources/data/reports` | 예시 장애 보고서 24개 (유형 6개 × 4) |
 | `Sources/data/queries.tsv` | 검색과 조치 초안 평가 질의 40개와 정답 파일 |
-| `Sources/data/train.tsv`, `test.tsv` | 유형 분류 학습 180문장, 평가 60문장 (학습에 쓰지 않음) |
+| `Sources/data/train.tsv`, `test.tsv` | 유형 분류 학습 192문장, 평가 60문장 (학습에 쓰지 않음) |
 | `Sources/data/logs/web-03.log` | 로그 요약 시연용 가상 로그 1,200줄 (700줄 뒤에 디스크가 가득 참) |
 | `Sources/data/loghub` | Loghub 공개 표본 8개 (각 2,000줄과 정답 템플릿) |
 | `Sources/bin` | 미리 빌드한 실행 파일 |
@@ -160,7 +161,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 | 복구 | 키 입력을 기록 파일에 바로 내리고, 다시 열 때 저장 뒤의 입력을 재생합니다 | `file/input_journal.cpp`, `edit/journal_replay.cpp` |
 | 버전과 변조 검사 | 저장할 때마다 버전 파일과 목록 줄을 남기고, 줄마다 앞 줄의 체인 값을 넣은 SHA-256을 붙입니다. `--verify`는 처음 끊긴 곳을 찾습니다 | `file/version_store.cpp`, `file/sha256.cpp` |
 | 명령·로그 기록 | 명령 결과나 로그 구간을 실행 시각, 명령과 함께 넣고 SHA-256을 머리 줄에 적습니다 | `file/command_record.cpp` |
-| 비슷한 장애 찾기 | 보고서를 문단으로 나눠 음절 2-gram으로 역색인을 만들고 BM25로 점수를 매깁니다. 초성 질의도 찾습니다 | `ai/tokenizer.cpp`, `ai/search_index.cpp` |
+| 비슷한 장애 찾기 | 보고서를 문단으로 나눠 음절 2-gram으로 역색인을 만들고 TF-IDF 코사인으로 점수를 매긴 뒤, 보고서마다 문단 점수를 더해 순위를 정합니다. 질의 40개 5겹 교차 검증으로 고른 방법이며 P@1은 0.950입니다. 초성 질의도 찾습니다 | `ai/tokenizer.cpp`, `ai/search_index.cpp` |
 | 유형 분류 | 해싱 특징(2048) → 32 → ReLU → 6 → Softmax DNN을 역전파로 학습합니다. 가장 높은 확률이 0.5 미만이면 후보 2개를 보여 줍니다 | `ai/neural_net.cpp`, `ai/text_classifier.cpp`, `ai/type_guesser.cpp` |
 | 로그 요약 | 숫자가 든 토큰을 `<*>`로 가리고 Drain 방식의 고정 깊이 트리로 줄을 묶은 뒤, 구간 앞뒤를 비교해 새로 나옴·급증·오류를 고릅니다 | `ai/log_parser.cpp`, `ai/log_summary.cpp` |
 | 내보내기 | 서식 표시의 짝을 찾는 편집기와 같은 함수(`StyleMap`)로 표시 글자를 빼거나 `<b>`, `<u>`, 정렬, 쪽(`<section>`, 인쇄 때 `break-before: page`)으로 바꿉니다. HTML에는 본문 SHA-256과 같은 본문의 버전을 적어 `--verify` 목록과 맞춰 볼 수 있습니다 | `edit/text_export.cpp`, `edit/text_format.cpp` |
@@ -169,7 +170,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 ## 테스트
 
 ```sh
-make test                                 # 전체 테스트 (270개)
+make test                                 # 전체 테스트 (273개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식, 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
@@ -208,13 +209,13 @@ make odr                                  # 같은 이름을 파일마다 다르
 | TextExport | 8 | 확장자로 형식 고르기, TXT의 글자 수·줄 수(무작위 문서 300개), HTML 태그 짝과 특수 문자, 쪽 나누기, 제목, 버전 표시, 원본 덮어쓰기 막기 |
 | ReportTemplate | 5 | 보고서 양식, 시각 형식, 장비 이름, 유형 칸 |
 | Tokenizer | 9 | 음절 2-gram, 영문 소문자, 초성, 토큰을 하나씩 넘겨도 같은 결과 |
-| SearchIndex | 11 | 문단 나누기, 역색인, TF·TF-IDF(수업 예제 값), BM25, 초성 검색 |
+| SearchIndex | 12 | 문단 나누기, 역색인, TF·TF-IDF(수업 예제 값), BM25, 보고서 점수(문단 합), 초성 검색 |
 | Metrics | 3 | P@k, Recall@k, 역순위, 정확도, F1, 혼동 행렬 |
-| NeuralNet | 8 | Softmax, Dense, ReLU, He 초기화, 역전파 기울기 검사, XOR 학습, 저장 |
+| NeuralNet | 9 | Softmax, Dense, ReLU, He 초기화, 역전파 기울기 검사, XOR 학습, 가중치 감쇠, 저장 |
 | TextClassifier | 7 | 데이터 읽기, 해싱 특징, 나이브 베이즈, DNN 학습·저장 |
 | ReportAssistant | 3 | 지금 문서를 뺀 검색, 인용 글과 출처 |
 | TypeGuesser | 5 | 상태 표시줄 유형(0.5 미만이면 후보 2개, 0.49 경계, 유형이 하나뿐일 때), 모델 읽기 |
-| AiCommands | 10 | 명령줄 AI 명령의 출력, 명령마다 틀린 인자와 없는 파일 |
+| AiCommands | 11 | 명령줄 AI 명령의 출력, 명령마다 틀린 인자와 없는 파일 |
 | LogParser | 9 | 숫자 가리기, Drain 묶기, 묶는 기준 0.5 경계, 묶음 정확도, CSV 읽기 |
 | LogSummary | 5 | 새로 나옴·급증·많음, 급증 기준, 오류 낱말, 요약 기록의 해시 |
 | ActionDraft | 7 | 문장 나누기, 보고서 칸 읽기, 질의, MMR과 점수 순, 근거 검증 4가지 상태, 바뀐 근거 빼기 |

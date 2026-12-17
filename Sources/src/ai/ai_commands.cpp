@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -474,6 +475,163 @@ int RunTrainCommand(const std::vector<std::string>& args, std::ostream& out,
   const auto bytes =
       std::filesystem::file_size(std::filesystem::u8path(args[2]), ignored);
   out << "모델 저장: " << args[2] << " (" << bytes << "바이트)\n";
+  return 0;
+}
+
+namespace {
+
+// 유형마다 나온 순서대로 0, 1, …, folds-1을 돌려 가며 붙임.
+// 어느 묶음이든 유형 비율이 전체와 거의 같음(층화 나누기).
+std::vector<int> StratifiedFolds(const std::vector<Example>& examples,
+                                 int classes, int folds) {
+  std::vector<int> seen(static_cast<std::size_t>(classes), 0);
+  std::vector<int> fold;
+  for (const Example& example : examples) {
+    fold.push_back(seen[example.label]++ % folds);
+  }
+  return fold;
+}
+
+ClassificationReport Evaluate(TextClassifier& classifier,
+                              const std::vector<Example>& train,
+                              const std::vector<Example>& test, int classes) {
+  classifier.Train(train, classes);
+  std::vector<int> truth;
+  for (const Example& example : test) truth.push_back(example.label);
+  return EvaluateClassification(truth, PredictAll(classifier, test), classes);
+}
+
+double MlpAccuracy(const std::vector<Example>& train,
+                   const std::vector<Example>& test, int classes,
+                   const MlpOptions& options) {
+  MlpClassifier mlp(options);
+  return Evaluate(mlp, train, test, classes).accuracy;
+}
+
+std::string MeanAndDeviation(const std::vector<double>& values) {
+  double mean = 0.0;
+  for (double value : values) mean += value;
+  mean /= values.empty() ? 1.0 : static_cast<double>(values.size());
+  double square = 0.0;
+  for (double value : values) square += (value - mean) * (value - mean);
+  const double deviation =
+      values.size() > 1 ? std::sqrt(square / (values.size() - 1)) : 0.0;
+  return Fixed(mean, 3) + " ± " + Fixed(deviation, 3);
+}
+
+}  // namespace
+
+int RunTrainEvalCommand(const std::vector<std::string>& args,
+                        std::ostream& out, std::ostream& err) {
+  if (args.size() != 2) {
+    err << "사용법: terdoc --train-eval <학습 파일> <평가 파일>\n";
+    return 1;
+  }
+  std::vector<std::string> labels;
+  std::vector<Example> train;
+  std::vector<Example> test;
+  std::string error;
+  if (!LoadExamples(args[0], labels, train, error) ||
+      !LoadExamples(args[1], labels, test, error)) {
+    err << error << "\n";
+    return 1;
+  }
+  if (train.empty() || test.empty() || labels.size() < 2) {
+    err << "학습·평가 데이터가 있고 유형이 2개 이상 있어야 함\n";
+    return 1;
+  }
+  const int classes = static_cast<int>(labels.size());
+  out << "학습 데이터 " << train.size() << "문장, 평가 데이터 " << test.size()
+      << "문장, 유형 " << classes << "개\n";
+
+  // 1) 학습 데이터의 1/5을 검증용으로 떼어 에폭 수와 가중치 감쇠를 고름.
+  //    평가 데이터는 고를 때 쓰지 않음
+  const std::vector<int> split = StratifiedFolds(train, classes, 5);
+  std::vector<Example> fit;
+  std::vector<Example> valid;
+  for (std::size_t i = 0; i < train.size(); ++i) {
+    (split[i] == 4 ? valid : fit).push_back(train[i]);
+  }
+  const std::vector<int> epoch_choices = {10, 20, 30, 40, 50, 60, 80};
+  const std::vector<double> decay_choices = {0.0, 0.01, 0.1, 1.0};
+  out << "\n1) 검증용 분리: 학습 " << fit.size() << "문장으로 학습, 검증 "
+      << valid.size() << "문장의 정확도 (행: 가중치 감쇠, 열: 에폭)\n";
+  out << PadRight("감쇠", 8);
+  for (int epochs : epoch_choices) out << PadRight(std::to_string(epochs), 8);
+  out << "\n";
+  // 기본값(에폭 40, 감쇠 0)보다 검증 정확도가 높은 설정이 있을 때만 바꿈.
+  // 검증 문장이 적어 한두 문장 차이는 흔하므로, 같으면 기본값을 둠
+  MlpOptions chosen;
+  double best = MlpAccuracy(fit, valid, classes, chosen);
+  for (double decay : decay_choices) {
+    out << PadRight(Fixed(decay, 2), 8);
+    for (int epochs : epoch_choices) {
+      MlpOptions options;
+      options.epochs = epochs;
+      options.weight_decay = decay;
+      const double accuracy = MlpAccuracy(fit, valid, classes, options);
+      out << PadRight(Fixed(accuracy, 3), 8);
+      // 기본값보다 높은 것 가운데 감쇠가 작고 에폭이 적은(먼저 본) 설정
+      if (accuracy > best + 1e-9) {
+        best = accuracy;
+        chosen = options;
+      }
+    }
+    out << "\n";
+  }
+  out << "고른 설정 (기본값보다 높을 때만 바꿈): 에폭 " << chosen.epochs << ", 감쇠 "
+      << Fixed(chosen.weight_decay, 2) << " (검증 정확도 " << Fixed(best, 3)
+      << ")\n";
+
+  // 2) 고른 설정으로 학습 데이터 전체를 다시 학습해 평가 데이터로 한 번 잼
+  out << "\n2) 평가 데이터 (학습에 쓰지 않은 " << test.size() << "문장)\n";
+  const MlpOptions defaults;
+  MlpClassifier default_mlp(defaults);
+  MlpClassifier chosen_mlp(chosen);
+  NaiveBayesClassifier bayes;
+  out << "DNN 기본값: 에폭 " << defaults.epochs << ", 감쇠 "
+      << Fixed(defaults.weight_decay, 2) << " / 고른 설정: 에폭 "
+      << chosen.epochs << ", 감쇠 " << Fixed(chosen.weight_decay, 2) << "\n";
+  out << PadRight("모델", 30) << "정확도    macro-F1\n";
+  PrintClassification(PadRight("DNN 기본값", 30),
+                      Evaluate(default_mlp, train, test, classes), out);
+  PrintClassification(PadRight("DNN 고른 설정", 30),
+                      Evaluate(chosen_mlp, train, test, classes), out);
+  PrintClassification(PadRight(bayes.Name(), 30),
+                      Evaluate(bayes, train, test, classes), out);
+
+  // 3) 학습과 평가 데이터를 합쳐 5겹 교차 검증 (평가 60문장 한 번보다 덜 흔들림)
+  std::vector<Example> all = train;
+  all.insert(all.end(), test.begin(), test.end());
+  const std::vector<int> folds = StratifiedFolds(all, classes, 5);
+  out << "\n3) 5겹 교차 검증 (" << all.size()
+      << "문장을 유형 비율대로 다섯 묶음으로 나눔)\n"
+      << PadRight("묶음", 6) << PadRight("DNN 기본", 12)
+      << PadRight("DNN 고른 설정", 16) << "나이브 베이즈\n";
+  std::vector<double> default_scores;
+  std::vector<double> chosen_scores;
+  std::vector<double> bayes_scores;
+  for (int fold = 0; fold < 5; ++fold) {
+    std::vector<Example> fold_train;
+    std::vector<Example> fold_test;
+    for (std::size_t i = 0; i < all.size(); ++i) {
+      (folds[i] == fold ? fold_test : fold_train).push_back(all[i]);
+    }
+    default_scores.push_back(
+        MlpAccuracy(fold_train, fold_test, classes, defaults));
+    chosen_scores.push_back(
+        MlpAccuracy(fold_train, fold_test, classes, chosen));
+    NaiveBayesClassifier fold_bayes;
+    bayes_scores.push_back(
+        Evaluate(fold_bayes, fold_train, fold_test, classes).accuracy);
+    out << PadRight(std::to_string(fold + 1), 6)
+        << PadRight(Fixed(default_scores.back(), 3), 12)
+        << PadRight(Fixed(chosen_scores.back(), 3), 16)
+        << Fixed(bayes_scores.back(), 3) << "\n";
+  }
+  out << PadRight("평균", 6) << PadRight(MeanAndDeviation(default_scores), 12)
+      << " " << PadRight(MeanAndDeviation(chosen_scores), 15) << " "
+      << MeanAndDeviation(bayes_scores) << "\n";
   return 0;
 }
 
