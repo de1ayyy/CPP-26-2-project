@@ -76,27 +76,6 @@ std::vector<double> CosineScores(const SearchIndex& index,
   return scores;
 }
 
-// 점수 순으로 줄 세우고, 같은 파일은 가장 높은 문단 하나만 남김
-std::vector<SearchHit> TopHits(const SearchIndex& index,
-                               const std::vector<double>& scores,
-                               std::size_t limit) {
-  std::vector<SearchHit> hits;
-  for (std::size_t id = 0; id < scores.size(); ++id) {
-    if (scores[id] > 0.0) hits.push_back({id, scores[id]});
-  }
-  std::stable_sort(hits.begin(), hits.end(),
-                   [](const SearchHit& a, const SearchHit& b) {
-                     return a.score > b.score;
-                   });
-  std::vector<SearchHit> top;
-  std::set<std::string> seen;
-  for (const SearchHit& hit : hits) {
-    if (top.size() >= limit) break;
-    if (!seen.insert(index.passage(hit.id).source).second) continue;
-    top.push_back(hit);
-  }
-  return top;
-}
 
 std::string WithoutSpaces(std::string text) {
   text.erase(std::remove(text.begin(), text.end(), ' '), text.end());
@@ -245,9 +224,38 @@ std::vector<double> Bm25Ranker::Score(
   return scores;
 }
 
+std::vector<SearchHit> RankFiles(const SearchIndex& index,
+                                 const std::vector<double>& scores,
+                                 std::size_t limit, FileScore file_score) {
+  // 파일마다 점수와 가장 높은 문단. 파일은 처음 나온 순서(색인에 넣은 이름 순)로 둠
+  std::vector<SearchHit> files;
+  std::map<std::string, std::size_t> slot;
+  for (std::size_t id = 0; id < scores.size(); ++id) {
+    if (scores[id] <= 0.0) continue;
+    const auto [it, added] =
+        slot.emplace(index.passage(id).source, files.size());
+    if (added) {
+      files.push_back({id, 0.0});
+    }
+    SearchHit& file = files[it->second];
+    if (scores[id] > scores[file.id]) file.id = id;
+    file.score = file_score == FileScore::kPassageSum
+                     ? file.score + scores[id]
+                     : std::max(file.score, scores[id]);
+  }
+  std::stable_sort(files.begin(), files.end(),
+                   [](const SearchHit& a, const SearchHit& b) {
+                     return a.score > b.score;
+                   });
+  if (files.size() > limit) files.resize(limit);
+  return files;
+}
+
 std::vector<SearchHit> Search(const SearchIndex& index, const Ranker& ranker,
-                              const std::string& query, std::size_t limit) {
-  return TopHits(index, ranker.Score(index, index.Tokens(query)), limit);
+                              const std::string& query, std::size_t limit,
+                              FileScore file_score) {
+  return RankFiles(index, ranker.Score(index, index.Tokens(query)), limit,
+                   file_score);
 }
 
 std::vector<SearchHit> SearchChoseong(const SearchIndex& index,
@@ -264,7 +272,7 @@ std::vector<SearchHit> SearchChoseong(const SearchIndex& index,
       scores[id] += 1.0;
     }
   }
-  return TopHits(index, scores, limit);
+  return RankFiles(index, scores, limit, FileScore::kBestPassage);
 }
 
 }  // namespace terdoc

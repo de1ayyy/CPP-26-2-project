@@ -26,7 +26,7 @@ TEST(AiCommands, SearchShowsMostSimilarReportFirst) {
                 err),
             0);
   const std::string text = out.str();
-  EXPECT_TRUE(Contains(text, "BM25, 파일 24개, 문단 120개"));
+  EXPECT_TRUE(Contains(text, "TF-IDF 코사인, 파일 24개, 문단 120개"));
   EXPECT_TRUE(Contains(text, "1. r01_disk_log_full.tdoc"));
   EXPECT_TRUE(err.str().empty());
 }
@@ -39,10 +39,10 @@ TEST(AiCommands, SearchAcceptsChoseongAndOtherRankers) {
   EXPECT_TRUE(Contains(out.str(), "(초성,"));
   EXPECT_TRUE(Contains(out.str(), "1. r09_auth_cert_expired.tdoc"));
   out.str("");
-  EXPECT_EQ(terdoc::RunSearchCommand({"data/reports", "DNS", "tfidf"}, out,
+  EXPECT_EQ(terdoc::RunSearchCommand({"data/reports", "DNS", "bm25"}, out,
                                      err),
             0);
-  EXPECT_TRUE(Contains(out.str(), "TF-IDF 코사인"));
+  EXPECT_TRUE(Contains(out.str(), "(BM25,"));
   EXPECT_TRUE(Contains(out.str(), "1. r05_network_dns.tdoc"));
 }
 
@@ -54,7 +54,7 @@ TEST(AiCommands, SearchReportsBadArguments) {
   err.str("");
   EXPECT_EQ(terdoc::RunSearchCommand({"data/reports", "질의", "bm99"}, out, err),
             1);
-  EXPECT_TRUE(Contains(err.str(), "bm25, tfidf, tf"));
+  EXPECT_TRUE(Contains(err.str(), "tfidf, bm25, tf"));
   err.str("");
   EXPECT_EQ(terdoc::RunSearchCommand({"없는폴더", "질의"}, out, err), 1);
   EXPECT_TRUE(Contains(err.str(), "폴더를 열 수 없음"));
@@ -75,6 +75,10 @@ TEST(AiCommands, SearchEvalComparesSixMethods) {
   EXPECT_TRUE(Contains(text, "질의 40개"));
   EXPECT_TRUE(Contains(text, "공백 단어 + TF 코사인"));
   EXPECT_TRUE(Contains(text, "음절 2-gram + BM25"));
+  // 파일 점수 2가지와 5겹 교차 검증
+  EXPECT_TRUE(Contains(text, "음절 2-gram + BM25            최고 문단   0.875"));
+  EXPECT_TRUE(Contains(text, "음절 2-gram + TF-IDF 코사인   문단 합     0.950"));
+  EXPECT_TRUE(Contains(text, "교차 검증 P@1 0.950"));
 }
 
 TEST(AiCommands, DraftPicksActionSentencesWithSources) {

@@ -124,6 +124,35 @@ TEST(SearchIndex, KeepsOneParagraphPerFile) {
   EXPECT_EQ(index.passage(hits[1].id).source, std::string("b.tdoc"));
 }
 
+TEST(SearchIndex, PassageSumPrefersReportMatchingInSeveralParagraphs) {
+  SearchIndex index;
+  // a는 한 문단에 두 낱말이 함께, b는 두 문단에 나뉘어 나옴
+  index.Add({"a.tdoc", 1, "디스크 로그 기록 점검"});
+  index.Add({"a.tdoc", 2, "점검 일정"});
+  index.Add({"b.tdoc", 1, "디스크 경보"});
+  index.Add({"b.tdoc", 2, "로그 정리"});
+  index.Add({"c.tdoc", 1, "배포 일정 공지"});
+  const std::vector<double> scores =
+      TfIdfCosineRanker().Score(index, index.Tokens("디스크 로그"));
+  const std::vector<SearchHit> best =
+      terdoc::RankFiles(index, scores, 3, terdoc::FileScore::kBestPassage);
+  const std::vector<SearchHit> sum =
+      terdoc::RankFiles(index, scores, 3, terdoc::FileScore::kPassageSum);
+  EXPECT_EQ(best.size(), std::size_t{2});
+  EXPECT_EQ(sum.size(), std::size_t{2});
+  if (best.size() != 2 || sum.size() != 2) return;
+  // 가장 높은 문단 하나로는 a가 앞서지만 문단 합으로는 b가 앞섬
+  EXPECT_EQ(index.passage(best[0].id).source, std::string("a.tdoc"));
+  EXPECT_EQ(index.passage(sum[0].id).source, std::string("b.tdoc"));
+  // 파일 점수는 문단 점수의 합이고, 보여 줄 문단은 그 파일에서 가장 높은 문단
+  EXPECT_NEAR(sum[0].score, scores[2] + scores[3], 1e-12);
+  EXPECT_EQ(sum[0].id, std::size_t{2});  // "디스크 경보"
+  // limit만큼만 돌려줌
+  EXPECT_EQ(terdoc::RankFiles(index, scores, 1, terdoc::FileScore::kPassageSum)
+                .size(),
+            std::size_t{1});
+}
+
 TEST(SearchIndex, ReturnsNothingForUnknownWords) {
   const SearchIndex index = MakeIndex({"디스크 가득"});
   EXPECT_TRUE(Search(index, Bm25Ranker(), "양자 컴퓨터", 3).empty());

@@ -172,13 +172,14 @@ std::vector<int> PredictAll(TextClassifier& classifier,
 int RunSearchCommand(const std::vector<std::string>& args, std::ostream& out,
                      std::ostream& err) {
   if (args.size() < 2 || args.size() > 3) {
-    err << "사용법: terdoc --search <폴더> <질의> [bm25|tfidf|tf]\n";
+    err << "사용법: terdoc --search <폴더> <질의> [tfidf|bm25|tf]\n";
     return 1;
   }
-  const std::string method = args.size() == 3 ? args[2] : "bm25";
+  // 12/17 다시 평가(교차 검증)에서 고른 TF-IDF 코사인 + 문단 합을 기본으로 씀
+  const std::string method = args.size() == 3 ? args[2] : "tfidf";
   const std::unique_ptr<Ranker> ranker = MakeRanker(method);
   if (!ranker) {
-    err << "점수 방법은 bm25, tfidf, tf 중 하나임: " << method << "\n";
+    err << "점수 방법은 tfidf, bm25, tf 중 하나임: " << method << "\n";
     return 1;
   }
   SearchIndex index;
@@ -209,13 +210,103 @@ int RunSearchCommand(const std::vector<std::string>& args, std::ostream& out,
   return 0;
 }
 
+namespace {
+
+// 질의 하나를 한 방법으로 찾았을 때의 점수
+struct QueryScore {
+  double p1 = 0.0;
+  double recall3 = 0.0;
+  double reciprocal = 0.0;
+};
+
+QueryScore ScoreQuery(const SearchIndex& index, const Ranker& ranker,
+                      FileScore file_score, const EvalQuery& query) {
+  const std::vector<std::string> ranked = RankedFiles(
+      index, Search(index, ranker, query.text, index.size(), file_score));
+  return {PrecisionAtK(ranked, query.relevant, 1),
+          RecallAtK(ranked, query.relevant, 3),
+          ReciprocalRank(ranked, query.relevant)};
+}
+
+std::string RankText(double reciprocal) {
+  return reciprocal > 0.0
+             ? std::to_string(static_cast<int>(1.0 / reciprocal + 0.5))
+             : "-";
+}
+
+const char* FileScoreName(FileScore file_score) {
+  return file_score == FileScore::kPassageSum ? "문단 합" : "최고 문단";
+}
+
+// 질의를 번호 % 5로 다섯 묶음으로 나누고, 한 묶음을 뺀 질의로 방법을 고른 뒤 뺀
+// 묶음으로 잼. 평가 질의로 방법을 고르면 결과가 실제보다 좋게 나오므로, 고를 때
+// 쓰지 않은 질의의 점수만 모아 "가장 좋은 방법을 고르는 절차"의 성능을 어림함.
+struct CvCandidate {
+  std::string name;
+  const std::vector<QueryScore>* scores;  // 질의마다
+};
+
+void PrintCrossValidation(const std::vector<CvCandidate>& candidates,
+                          std::size_t query_count, std::ostream& out) {
+  constexpr std::size_t kFolds = 5;
+  out << "\n5겹 교차 검증 (질의 번호를 5로 나눈 나머지로 묶음, 후보는 위 "
+      << candidates.size() << "가지 방법)\n";
+  out << PadRight("묶음", 6) << PadRight("질의", 6)
+      << PadRight("나머지 질의로 고른 방법", 46) << PadRight("P@1", 8)
+      << "MRR\n";
+  double held_p1 = 0.0;
+  double held_mrr = 0.0;
+  for (std::size_t fold = 0; fold < kFolds; ++fold) {
+    std::size_t best = 0;
+    double best_p1 = -1.0;
+    double best_mrr = -1.0;
+    for (std::size_t c = 0; c < candidates.size(); ++c) {
+      double p1 = 0.0;
+      double mrr = 0.0;
+      for (std::size_t q = 0; q < query_count; ++q) {
+        if (q % kFolds == fold) continue;
+        p1 += (*candidates[c].scores)[q].p1;
+        mrr += (*candidates[c].scores)[q].reciprocal;
+      }
+      // P@1이 같으면 MRR로, 그것도 같으면 앞의 후보를 고름
+      if (p1 > best_p1 + 1e-9 ||
+          (p1 > best_p1 - 1e-9 && mrr > best_mrr + 1e-9)) {
+        best = c;
+        best_p1 = p1;
+        best_mrr = mrr;
+      }
+    }
+    double p1 = 0.0;
+    double mrr = 0.0;
+    int count = 0;
+    for (std::size_t q = fold; q < query_count; q += kFolds) {
+      p1 += (*candidates[best].scores)[q].p1;
+      mrr += (*candidates[best].scores)[q].reciprocal;
+      ++count;
+    }
+    held_p1 += p1;
+    held_mrr += mrr;
+    out << PadRight(std::to_string(fold + 1), 6)
+        << PadRight(std::to_string(count), 6)
+        << PadRight(candidates[best].name, 46)
+        << PadRight(Fixed(count ? p1 / count : 0.0, 3), 8)
+        << Fixed(count ? mrr / count : 0.0, 3) << "\n";
+  }
+  const double n = static_cast<double>(query_count);
+  out << "교차 검증 P@1 " << Fixed(held_p1 / n, 3) << ", MRR "
+      << Fixed(held_mrr / n, 3) << " (고를 때 쓰지 않은 질의만 모음)\n";
+}
+
+}  // namespace
+
 int RunSearchEvalCommand(const std::vector<std::string>& args,
                          std::ostream& out, std::ostream& err) {
   if (args.size() != 2) {
     err << "사용법: terdoc --search-eval <폴더> <질의 파일>\n";
     return 1;
   }
-  // 토큰 나누기 2가지(수업의 공백 단어, 음절 2-gram) × 점수 3가지를 비교함
+  // 토큰 나누기 2가지(수업의 공백 단어, 음절 2-gram) × 점수 3가지 × 파일 점수
+  // 2가지(가장 높은 문단, 문단 합)를 비교함
   SearchIndex word_index(Tokenization::kWords);
   SearchIndex bigram_index(Tokenization::kBigrams);
   int files = 0;
@@ -233,60 +324,73 @@ int RunSearchEvalCommand(const std::vector<std::string>& args,
   struct Method {
     const SearchIndex* index;
     const Ranker* ranker;
+    FileScore file_score;
     std::string name;
-    double p1 = 0.0;
-    double recall3 = 0.0;
-    double mrr = 0.0;
+    std::vector<QueryScore> scores;
   };
-  std::vector<Method> methods;
-  for (const SearchIndex* index : {&word_index, &bigram_index}) {
-    const std::string tokens =
-        index == &word_index ? "공백 단어" : "음절 2-gram";
-    for (const auto& ranker : rankers) {
-      methods.push_back({index, ranker.get(), tokens + " + " + ranker->Name()});
+  std::vector<Method> methods;  // 문단 합 6개 다음에 가장 높은 문단 6개
+  for (FileScore file_score :
+       {FileScore::kPassageSum, FileScore::kBestPassage}) {
+    for (const SearchIndex* index : {&word_index, &bigram_index}) {
+      const std::string tokens =
+          index == &word_index ? "공백 단어" : "음절 2-gram";
+      for (const auto& ranker : rankers) {
+        Method method{index, ranker.get(), file_score,
+                      tokens + " + " + ranker->Name(), {}};
+        for (const EvalQuery& query : queries) {
+          method.scores.push_back(
+              ScoreQuery(*index, *ranker, file_score, query));
+        }
+        methods.push_back(method);
+      }
     }
   }
 
   out << "질의 " << queries.size() << "개, 파일 " << files << "개, 문단 "
       << bigram_index.size() << "개\n";
-  out << "표의 숫자는 첫 정답 파일의 순위 (-는 순위에 없음)\n\n";
-  out << PadRight("", 46) << PadRight("공백 단어(수업)", 24) << "음절 2-gram\n";
+  out << "표의 숫자는 첫 정답 파일의 순위 (-는 순위에 없음). 파일 점수는 문단 "
+         "점수의 합이고, 끝 칸은 가장 높은 문단으로 정한 2-gram BM25(12/17 "
+         "전)임\n\n";
+  out << PadRight("", 46) << PadRight("공백 단어(수업)", 24)
+      << PadRight("음절 2-gram", 24) << "최고 문단\n";
   out << PadRight("번호", 6) << PadRight("질의", 40);
   for (int group = 0; group < 2; ++group) {
     out << PadRight("TF", 6) << PadRight("TF-IDF", 8) << PadRight("BM25", 10);
   }
-  out << "\n";
-
+  out << "BM25\n";
   for (std::size_t q = 0; q < queries.size(); ++q) {
     out << PadRight(std::to_string(q + 1), 6)
         << PadRight(Clip(queries[q].text, 38), 40);
-    for (std::size_t m = 0; m < methods.size(); ++m) {
-      Method& method = methods[m];
-      const std::vector<std::string> ranked =
-          RankedFiles(*method.index, Search(*method.index, *method.ranker,
-                                            queries[q].text,
-                                            method.index->size()));
-      const double reciprocal = ReciprocalRank(ranked, queries[q].relevant);
-      method.p1 += PrecisionAtK(ranked, queries[q].relevant, 1);
-      method.recall3 += RecallAtK(ranked, queries[q].relevant, 3);
-      method.mrr += reciprocal;
+    for (std::size_t m = 0; m < 6; ++m) {
       const int width = m % 3 == 0 ? 6 : (m % 3 == 1 ? 8 : 10);
-      out << PadRight(reciprocal > 0.0
-                          ? std::to_string(static_cast<int>(
-                                1.0 / reciprocal + 0.5))
-                          : "-",
-                      width);
+      out << PadRight(RankText(methods[m].scores[q].reciprocal), width);
     }
-    out << "\n";
+    out << RankText(methods[11].scores[q].reciprocal) << "\n";
   }
   const double n = static_cast<double>(queries.size());
-  out << "\n" << PadRight("방법", 30) << PadRight("P@1", 10)
-      << PadRight("Recall@3", 10) << "MRR\n";
+  out << "\n" << PadRight("방법", 30) << PadRight("파일 점수", 12)
+      << PadRight("P@1", 10) << PadRight("Recall@3", 10) << "MRR\n";
   for (const Method& method : methods) {
-    out << PadRight(method.name, 30) << PadRight(Fixed(method.p1 / n, 3), 10)
-        << PadRight(Fixed(method.recall3 / n, 3), 10)
-        << Fixed(method.mrr / n, 3) << "\n";
+    double p1 = 0.0;
+    double recall3 = 0.0;
+    double mrr = 0.0;
+    for (const QueryScore& score : method.scores) {
+      p1 += score.p1;
+      recall3 += score.recall3;
+      mrr += score.reciprocal;
+    }
+    out << PadRight(method.name, 30)
+        << PadRight(FileScoreName(method.file_score), 12)
+        << PadRight(Fixed(p1 / n, 3), 10) << PadRight(Fixed(recall3 / n, 3), 10)
+        << Fixed(mrr / n, 3) << "\n";
   }
+  std::vector<CvCandidate> candidates;
+  for (const Method& method : methods) {
+    candidates.push_back(
+        {method.name + ", " + FileScoreName(method.file_score),
+         &method.scores});
+  }
+  PrintCrossValidation(candidates, queries.size(), out);
   return 0;
 }
 

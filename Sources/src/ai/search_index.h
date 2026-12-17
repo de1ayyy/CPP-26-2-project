@@ -120,14 +120,28 @@ class Bm25Ranker : public Ranker {
 };
 
 struct SearchHit {
-  std::size_t id;  // 문단 번호 (SearchIndex::passage로 내용을 봄)
-  double score;
+  std::size_t id;  // 파일에서 점수가 가장 높은 문단 (SearchIndex::passage로 봄)
+  double score;    // 파일의 점수 (FileScore로 정함)
 };
 
-// 질의를 색인과 같은 방법으로 나눠 점수가 높은 문단 limit개를 돌려줌 (점수 0은 뺌).
-// 같은 파일에서는 점수가 가장 높은 문단 하나만 남김.
+// 파일(보고서)의 순위를 문단 점수로 정하는 방법
+enum class FileScore {
+  kBestPassage,  // 가장 높은 문단 하나의 점수
+  kPassageSum,   // 파일 안 문단 점수의 합 (증상, 원인, 조치에 질의 낱말이 고루
+                 // 나온 보고서가 한 문단에만 많이 나온 보고서보다 앞섬)
+};
+
+// 문단 점수로 파일 순위를 정해 limit개를 돌려줌 (점수 0인 문단은 뺌).
+// 파일마다 점수가 가장 높은 문단 하나를 함께 돌려줌.
+std::vector<SearchHit> RankFiles(const SearchIndex& index,
+                                 const std::vector<double>& scores,
+                                 std::size_t limit, FileScore file_score);
+
+// 질의를 색인과 같은 방법으로 나눠 비슷한 파일 limit개를 돌려줌.
+// 12/17 다시 평가에서 문단 합이 P@1을 높여 기본으로 씀(4장 6)).
 std::vector<SearchHit> Search(const SearchIndex& index, const Ranker& ranker,
-                              const std::string& query, std::size_t limit);
+                              const std::string& query, std::size_t limit,
+                              FileScore file_score = FileScore::kPassageSum);
 
 // 초성 검색. "ㄷㅅㅋ"처럼 초성만 넣으면 초성이 이어서 나오는 문단을 찾음.
 // 점수는 문단 안에서 나온 횟수. 같은 파일에서는 한 문단만 남김.

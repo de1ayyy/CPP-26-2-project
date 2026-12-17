@@ -75,8 +75,10 @@ std::vector<SimilarRecord> ReportAssistant::FindSimilar(
     const std::string& text, std::size_t limit, std::string& error) {
   std::vector<SimilarRecord> records;
   if (limit == 0 || !EnsureIndex(error)) return records;
-  // 지금 문서도 폴더에 있으면 결과에 나오므로 하나 더 찾고 뺌
-  const Bm25Ranker ranker;
+  // 지금 문서도 폴더에 있으면 결과에 나오므로 하나 더 찾고 뺌.
+  // 점수는 12/17 다시 평가(질의 40개 5겹 교차 검증)에서 고른 음절 2-gram +
+  // TF-IDF 코사인 + 문단 합
+  const TfIdfCosineRanker ranker;
   for (const SearchHit& hit : Search(*index_, ranker, text, limit + 1)) {
     const Passage& passage = index_->passage(hit.id);
     if (passage.source == exclude_) continue;
