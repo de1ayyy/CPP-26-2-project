@@ -132,7 +132,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 | 경로 | 내용 |
 | --- | --- |
 | `Reports` | 제안서와 진척 보고서 (PDF) |
-| `Sources/Makefile` | `make`, `make test`, `make asan` |
+| `Sources/Makefile` | `make`, `make test`, `make asan`, `make odr` |
 | `Sources/src/main.cpp` | 프로그램 시작점과 명령줄 옵션 |
 | `Sources/src/terminal` | macOS·Linux(termios)와 Windows 콘솔 입출력, 키 해석, 바뀐 칸만 보내는 화면, 검사용 가상 터미널 |
 | `Sources/src/text` | UTF-8 변환과 글자 폭(한글 2칸) |
@@ -173,6 +173,7 @@ make test                                 # 전체 테스트 (257개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식, 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
+make odr                                  # 같은 이름을 파일마다 다르게 정의했는지 검사 (GCC)
 ```
 
 `--verbose` 출력 예:

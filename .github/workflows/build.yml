@@ -31,6 +31,9 @@ jobs:
       - name: 메모리 오류 검사 (AddressSanitizer)
         if: matrix.os == 'ubuntu-latest'
         run: make asan
+      - name: 단일 정의 규칙 검사 (GCC -flto -Wodr)
+        if: matrix.os == 'ubuntu-latest'
+        run: make odr
 
   windows:
     name: windows-latest
