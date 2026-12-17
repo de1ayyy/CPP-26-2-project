@@ -53,3 +53,28 @@ TEST(VirtualTerminal, InsertsAndDeletesCells) {
   EXPECT_EQ(screen.Row(1), std::string(" 가나 "));
   EXPECT_TRUE(VirtualTerminal::Painted(1, 6, {" 가나"}).SameScreen(screen));
 }
+
+TEST(VirtualTerminal, HandlesLineControlsAndCountsUnknown) {
+  VirtualTerminal screen(3, 4);
+  // ?로 시작하는 설정(커서 숨기기)은 무시함. \r은 줄 앞으로, \n은 칸은 그대로 다음 줄
+  screen.Feed("\x1b[?25l\x1b[1;1Hab\rc\nd");
+  EXPECT_EQ(screen.Row(1), std::string("cb  "));
+  EXPECT_EQ(screen.Row(2), std::string(" d  "));
+  // 폭이 0인 결합 문자는 앞 글자에 붙음 (e + ́ = é)
+  screen.Feed("\x1b[3;1He\xcc\x81");
+  EXPECT_EQ(screen.Row(3), std::string("e\xcc\x81   "));
+  EXPECT_EQ(screen.unknown(), 0);
+  // 편집기가 쓰지 않는 제어(ESC M, 줄 앞 지우기, 아래 지우기, 글자색)는 셈
+  screen.Feed("\x1bM\x1b[1K\x1b[0J\x1b[31m");
+  EXPECT_EQ(screen.unknown(), 4);
+  // 화면 전체 지우기
+  screen.Feed("\x1b[2J");
+  EXPECT_EQ(screen.Row(1), std::string("    "));
+  EXPECT_EQ(screen.Row(3), std::string("    "));
+  // 끝나지 않은 시퀀스도 셈
+  screen.Feed("\x1b[1");
+  EXPECT_EQ(screen.unknown(), 5);
+  // 화면 밖 위치는 마지막 줄·칸으로 맞춤
+  screen.Feed("\x1b[9;9Hz");
+  EXPECT_EQ(screen.Row(3), std::string("   z"));
+}

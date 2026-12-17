@@ -89,6 +89,18 @@ TEST(CommandRecord, CleansAndLimitsOutput) {
   RecordRequest request;
   request.command = "seq 250";
   EXPECT_TRUE(Contains(FormatRecord(request, "t", output), "| 200/250줄 |"));
+
+  // 제한과 같은 200줄은 모두 넣고 전체 줄 수만 적음
+  std::string exact;
+  for (int i = 1; i <= 200; ++i) exact += std::to_string(i) + "\n";
+  terdoc::SplitOutput(exact, output);
+  EXPECT_EQ(output.total_lines, std::size_t{200});
+  EXPECT_EQ(output.lines.size(), std::size_t{200});
+  EXPECT_EQ(output.lines.back(), std::string("200"));
+  request.command = "seq 200";
+  const std::string record = FormatRecord(request, "t", output);
+  EXPECT_TRUE(Contains(record, "| 200줄 |"));
+  EXPECT_FALSE(Contains(record, "200/200"));
 }
 
 TEST(CommandRecord, FormatsRecordWithHash) {

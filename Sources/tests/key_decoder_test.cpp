@@ -1,5 +1,6 @@
 // 터미널에서 들어온 바이트를 키로 올바르게 바꾸는지 확인함.
 
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -105,4 +106,50 @@ TEST(KeyDecoder, BytesSplitAcrossReads) {
   EXPECT_TRUE(keys.empty());
   decoder.Feed('A', keys);
   EXPECT_EQ(keys, Keys{Key::Of(KeyType::kUp)});
+}
+
+TEST(KeyDecoder, OtherSequencesForSameKeys) {
+  // 터미널 설정(응용 커서 모드)에 따라 방향키는 ESC O로도 옴
+  EXPECT_EQ(Decode("\x1bOA\x1bOB\x1bOC\x1bOD"),
+            (Keys{Key::Of(KeyType::kUp), Key::Of(KeyType::kDown),
+                  Key::Of(KeyType::kRight), Key::Of(KeyType::kLeft)}));
+  // Home과 End는 터미널마다 보내는 시퀀스가 다름
+  EXPECT_EQ(Decode("\x1bOH\x1b[1~\x1b[7~\x1bOF\x1b[4~\x1b[8~"),
+            (Keys{Key::Of(KeyType::kHome), Key::Of(KeyType::kHome),
+                  Key::Of(KeyType::kHome), Key::Of(KeyType::kEnd),
+                  Key::Of(KeyType::kEnd), Key::Of(KeyType::kEnd)}));
+  // Backspace는 0x7F나 0x08 (Ctrl+H)
+  EXPECT_EQ(Decode("a\x08"),
+            (Keys{Key::Char(U'a'), Key::Of(KeyType::kBackspace)}));
+}
+
+TEST(KeyDecoder, BrokenSequencesBecomeUnknown) {
+  // 수정키 번호가 없거나, 세 자리이거나, 숫자가 아님
+  EXPECT_EQ(Decode("\x1b[1;C"), Keys{Key::Of(KeyType::kUnknown)});
+  EXPECT_EQ(Decode("\x1b[1;123C"), Keys{Key::Of(KeyType::kUnknown)});
+  EXPECT_EQ(Decode("\x1b[1;:C"), Keys{Key::Of(KeyType::kUnknown)});
+  // 끝 바이트 없이 16바이트를 넘으면 더 기다리지 않고 버림
+  EXPECT_EQ(Decode("\x1b[" + std::string(16, '1')),
+            Keys{Key::Of(KeyType::kUnknown)});
+  // 시퀀스 중간에 입력이 끊김
+  EXPECT_EQ(Decode("\x1b[1"), Keys{Key::Of(KeyType::kUnknown)});
+  // Ctrl+A~Z가 아닌 제어 문자 (NUL, 0x1C)
+  EXPECT_EQ(Decode(std::string("\x00\x1c", 2)),
+            (Keys{Key::Of(KeyType::kUnknown), Key::Of(KeyType::kUnknown)}));
+}
+
+TEST(KeyDecoder, EscapeAfterBrokenUtf8StartsSequence) {
+  // 한글 첫 바이트만 오고 ESC가 오면 깨진 글자 하나와 ↑가 됨
+  EXPECT_EQ(Decode("\xEA\x1b[A"),
+            (Keys{Key::Char(U'\uFFFD'), Key::Of(KeyType::kUp)}));
+}
+
+TEST(KeyDecoder, PrintsKeysForTestMessages) {
+  // 테스트가 실패하면 키를 이 모양으로 출력함
+  std::ostringstream out;
+  Key key = Key::ShiftOf(KeyType::kUp);
+  key.ctrl = true;
+  out << key << '|' << Key::Char(U'가') << '|' << Key::Ctrl('S') << '|'
+      << Key::Of(KeyType::kPageDown);
+  EXPECT_EQ(out.str(), std::string("Ctrl+Shift+Up|Char('가')|Ctrl+S|PageDown"));
 }

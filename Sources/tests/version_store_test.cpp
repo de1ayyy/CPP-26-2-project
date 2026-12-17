@@ -166,6 +166,8 @@ TEST(VersionStore, ChainsEachLineToThePreviousOne) {
   EXPECT_EQ(versions[2].chain, ChainHash(versions[1].chain, versions[2]));
   EXPECT_TRUE(versions[1].chain != versions[2].chain);
   EXPECT_EQ(FirstChainBreak(versions), 0);
+  // 버전이 하나도 없으면 반복문을 돌지 않고 끊긴 곳도 없음
+  EXPECT_EQ(FirstChainBreak({}), 0);
   // 목록 파일의 줄 끝에 체인 값이 적힘
   EXPECT_TRUE(ReadAll(IndexOf(store)).find(versions[2].chain) !=
               std::string::npos);
@@ -219,6 +221,20 @@ TEST(VersionStore, VerifyFindsWhereIndexOrFileWasChanged) {
   EXPECT_TRUE(report.checks[0].state == VersionState::kFileMissing);
   EXPECT_TRUE(report.checks[1].state == VersionState::kOk);
   EXPECT_TRUE(report.checks[2].state == VersionState::kFileChanged);
+  // 검증 결과를 보일 때 쓰는 이름
+  EXPECT_EQ(std::string(terdoc::StateName(report.checks[0].state)),
+            std::string("파일 없음"));
+  EXPECT_EQ(std::string(terdoc::StateName(report.checks[1].state)),
+            std::string("맞음"));
+  EXPECT_EQ(std::string(terdoc::StateName(report.checks[2].state)),
+            std::string("파일이 바뀜"));
+  EXPECT_EQ(std::string(terdoc::StateName(VersionState::kIndexChanged)),
+            std::string("목록이 바뀜"));
+  // 문서 파일이 아니게 된 버전은 읽지 않음
+  Overwrite(store.VersionPath(2), "문서가 아님");
+  std::u32string damaged;
+  EXPECT_TRUE(store.Load(2, damaged, error) == VersionResult::kDamaged);
+  EXPECT_TRUE(error.find("2번 버전") != std::string::npos);
 
   // 가운데 줄을 지우면 번호가 이어지지 않아 목록을 읽지 않음
   const std::size_t second = original.find("\n2\t");

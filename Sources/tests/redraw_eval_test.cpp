@@ -41,3 +41,15 @@ TEST(RedrawEval, CommandNeedsReportFolder) {
   EXPECT_TRUE(err.str().find("사용법") != std::string::npos);
   EXPECT_EQ(terdoc::RunRedrawEvalCommand({"없는 폴더"}, out, err), 1);
 }
+
+TEST(RedrawEval, CommandMeasuresExampleReports) {
+  // 예시 보고서로 7가지 상황을 재고, 2차가 전체 다시 그리기와 같은 화면을 그림
+  std::ostringstream out;
+  std::ostringstream err;
+  EXPECT_EQ(terdoc::RunRedrawEvalCommand({"data/reports"}, out, err), 0);
+  const std::string text = out.str();
+  EXPECT_TRUE(text.find("줄 끝에 한글 입력") != std::string::npos);
+  EXPECT_TRUE(text.find("모든 상황") != std::string::npos);
+  EXPECT_TRUE(text.find("글자 단위 0") != std::string::npos);
+  EXPECT_TRUE(text.find("2차 0") != std::string::npos);
+}

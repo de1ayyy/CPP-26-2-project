@@ -32,6 +32,10 @@ TEST(TypeGuesser, ShowsTwoCandidatesBelowHalf) {
   EXPECT_FALSE(guess.decided);
   EXPECT_EQ(DescribeType(guess),
             std::string("유형 미정: 네트워크 41%·메모리 33%"));
+  // 기준 바로 아래(0.49)도 정하지 않음
+  EXPECT_FALSE(DecideType({0.49, 0.30, 0.21}, kLabels).decided);
+  EXPECT_EQ(DescribeType(DecideType({0.49, 0.30, 0.21}, kLabels)),
+            std::string("유형 미정: 디스크 49%·메모리 30%"));
   // 확률이 같으면 앞쪽 유형을 먼저 둠
   EXPECT_EQ(DescribeType(DecideType({0.4, 0.4, 0.2}, kLabels)),
             std::string("유형 미정: 디스크 40%·메모리 40%"));
@@ -40,6 +44,14 @@ TEST(TypeGuesser, ShowsTwoCandidatesBelowHalf) {
 TEST(TypeGuesser, IgnoresMismatchedProbabilities) {
   EXPECT_EQ(DescribeType(DecideType({0.9, 0.1}, kLabels)), std::string(""));
   EXPECT_EQ(DescribeType(DecideType({}, {})), std::string(""));
+}
+
+TEST(TypeGuesser, ShowsOneTypeWhenThereIsNoSecond) {
+  // 유형이 하나뿐이면 기준 아래여도 후보 둘을 보일 수 없어 그 유형만 보임
+  const TypeGuess guess = DecideType({0.4}, {"디스크"});
+  EXPECT_FALSE(guess.decided);
+  EXPECT_TRUE(guess.second.empty());
+  EXPECT_EQ(DescribeType(guess), std::string("유형 디스크 40%"));
 }
 
 TEST(TypeGuesser, LoadsSavedModel) {

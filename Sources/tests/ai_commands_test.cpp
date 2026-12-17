@@ -165,3 +165,102 @@ TEST(AiCommands, LogEvalComparesDrainWithBaseline) {
   EXPECT_EQ(terdoc::RunLogSummaryCommand({path + ".없음"}, out, err), 1);
   std::filesystem::remove(std::filesystem::u8path(path));
 }
+
+TEST(AiCommands, CommandsRejectBadArgumentsAndFiles) {
+  namespace fs = std::filesystem;
+  const fs::path dir = fs::temp_directory_path() / "terdoc_ai_bad_args";
+  fs::remove_all(dir);
+  fs::create_directories(dir / "empty");
+  const auto write = [&](const std::string& name, const std::string& text) {
+    std::ofstream out(dir / name, std::ios::binary);
+    out << text;
+    return (dir / name).u8string();
+  };
+  const std::string empty = (dir / "empty").u8string();
+  const std::string no_queries = write("q.tsv", "# 질의 없음\n질의만 있음\n");
+  const std::string one_type = write("one.tsv", "디스크\t꽉 참\n디스크\t찼음\n");
+  const std::string no_column = write("a.csv", "LineId,Text\n1,x\n");
+  const std::string header_only = write("b.csv", "LineId,Content,EventId\n");
+  const std::string one_query = write("q1.tsv", "디스크 가득\tr01.tdoc\n");
+  std::ostringstream out;
+  std::ostringstream err;
+
+  // 인자 개수가 틀리면 모두 사용법을 알려 주고 1을 돌려줌
+  EXPECT_EQ(terdoc::RunSearchEvalCommand({}, out, err), 1);
+  EXPECT_EQ(terdoc::RunTrainCommand({}, out, err), 1);
+  EXPECT_EQ(terdoc::RunClassifyCommand({}, out, err), 1);
+  EXPECT_EQ(terdoc::RunLogSummaryCommand({}, out, err), 1);
+  EXPECT_EQ(terdoc::RunDraftEvalCommand({}, out, err), 1);
+  EXPECT_TRUE(Contains(err.str(), "사용법: terdoc --search-eval"));
+  EXPECT_TRUE(Contains(err.str(), "사용법: terdoc --train"));
+  EXPECT_TRUE(Contains(err.str(), "사용법: terdoc --classify"));
+  EXPECT_TRUE(Contains(err.str(), "사용법: terdoc --logs"));
+  EXPECT_TRUE(Contains(err.str(), "사용법: terdoc --draft-eval"));
+
+  // 보고서가 없는 폴더, 없는 질의 파일, 질의가 없는 파일
+  err.str("");
+  EXPECT_EQ(terdoc::RunSearchEvalCommand({empty, no_queries}, out, err), 1);
+  EXPECT_TRUE(Contains(err.str(), "보고서가 없음"));
+  EXPECT_EQ(terdoc::RunSearchEvalCommand({"data/reports", empty + "/x.tsv"},
+                                         out, err),
+            1);
+  EXPECT_TRUE(Contains(err.str(), "질의 파일을 열 수 없음"));
+  EXPECT_EQ(
+      terdoc::RunSearchEvalCommand({"data/reports", no_queries}, out, err), 1);
+  EXPECT_TRUE(Contains(err.str(), "질의가 없음"));
+
+  // 학습: 없는 파일, 유형이 하나뿐인 데이터
+  EXPECT_EQ(terdoc::RunTrainCommand({empty + "/x.tsv", one_type,
+                                     empty + "/m.bin"},
+                                    out, err),
+            1);
+  EXPECT_EQ(terdoc::RunTrainCommand({one_type, one_type, empty + "/m.bin"},
+                                    out, err),
+            1);
+  EXPECT_TRUE(Contains(err.str(), "유형이 2개 이상"));
+
+  // 로그 묶음 평가: Content·EventId 칸이 없음, 줄이 없음
+  EXPECT_EQ(terdoc::RunLogEvalCommand({no_column}, out, err), 1);
+  EXPECT_TRUE(Contains(err.str(), "Content, EventId 칸이 없음"));
+  EXPECT_EQ(terdoc::RunLogEvalCommand({header_only}, out, err), 1);
+  EXPECT_TRUE(Contains(err.str(), "줄이 없음"));
+
+  // 조치 초안: 없는 모델 파일, 근거 검증 평가에 보고서가 9개보다 적음
+  EXPECT_EQ(terdoc::RunDraftCommand({"data/reports",
+                                     "data/reports/r01_disk_log_full.tdoc",
+                                     empty + "/m.bin"},
+                                    out, err),
+            1);
+  EXPECT_EQ(terdoc::RunDraftEvalCommand({empty, one_query}, out, err), 1);
+  EXPECT_TRUE(Contains(err.str(), "9개 이상"));
+  fs::remove_all(dir);
+}
+
+TEST(AiCommands, LogSummaryAndDraftReadFiles) {
+  namespace fs = std::filesystem;
+  const fs::path log = fs::temp_directory_path() / "terdoc_ai_summary.log";
+  {
+    std::ofstream out(log, std::ios::binary);
+    for (int i = 1; i <= 6; ++i) {
+      out << "2026-12-17 10:0" << i << ":00 web-03 disk /var usage " << 90 + i
+          << "%\n";
+    }
+  }
+  std::ostringstream out;
+  std::ostringstream err;
+  // 로그 요약은 편집기의 Ctrl+W와 같은 기록을 출력함
+  EXPECT_EQ(terdoc::RunLogSummaryCommand({log.u8string(), "2-5"}, out, err),
+            0);
+  EXPECT_TRUE(Contains(out.str(), "terdoc_ai_summary.log"));
+  EXPECT_TRUE(Contains(out.str(), "2-5줄 | 묶음 1개"));
+  EXPECT_TRUE(Contains(out.str(), "| 4건 | 2줄부터 | disk /var usage <*>"));
+  fs::remove(log);
+
+  // .tdoc 문서도 읽어 조치 초안을 만듦
+  out.str("");
+  EXPECT_EQ(terdoc::RunDraftCommand({"data/reports",
+                                     "data/reports/r01_disk_log_full.tdoc"},
+                                    out, err),
+            0);
+  EXPECT_TRUE(Contains(out.str(), "조치 초안 (질의:"));
+}
