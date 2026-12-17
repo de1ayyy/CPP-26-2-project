@@ -40,6 +40,49 @@ std::string MoveTo(int row, int col) {
   return "\x1b[" + std::to_string(row) + ";" + std::to_string(col) + "H";
 }
 
+bool ApplySgr(const std::string& params, int& attr) {
+  std::size_t start = 0;
+  while (start <= params.size()) {
+    std::size_t end = params.find(';', start);
+    if (end == std::string::npos) end = params.size();
+    const std::string number = params.substr(start, end - start);
+    if (number.empty() || number == "0") {
+      attr = 0;
+    } else if (number == "1") {
+      attr |= kBold;
+    } else if (number == "2") {
+      attr |= kDim;
+    } else if (number == "4") {
+      attr |= kUnderline;
+    } else if (number == "7") {
+      attr |= kReverse;
+    } else if (number == "22") {
+      attr &= ~(kBold | kDim);
+    } else if (number == "24") {
+      attr &= ~kUnderline;
+    } else if (number == "27") {
+      attr &= ~kReverse;
+    } else {
+      return false;
+    }
+    start = end + 1;
+  }
+  return true;
+}
+
+std::string Sgr(int attr) {
+  if (attr == 0) return "";
+  std::string params;
+  const int bits[] = {kBold, kDim, kUnderline, kReverse};
+  const char* codes[] = {"1", "2", "4", "7"};
+  for (int i = 0; i < 4; ++i) {
+    if ((attr & bits[i]) == 0) continue;
+    if (!params.empty()) params += ';';
+    params += codes[i];
+  }
+  return "\x1b[" + params + "m";
+}
+
 }  // namespace ansi
 
 }  // namespace terdoc

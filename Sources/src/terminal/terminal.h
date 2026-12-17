@@ -60,6 +60,18 @@ inline const char* ShowCursor() { return "\x1b[?25h"; }
 inline const char* Reverse() { return "\x1b[7m"; }  // 글자색과 배경색 바꾸기
 inline const char* Reset() { return "\x1b[0m"; }
 
+// 편집기가 쓰는 글자 속성 (SGR 1, 2, 4, 7)
+constexpr int kBold = 1;
+constexpr int kDim = 2;
+constexpr int kUnderline = 4;
+constexpr int kReverse = 8;
+
+// SGR 매개변수("1;4" 같은 글)를 attr에 적용함. 0, 1, 2, 4, 7, 22, 24, 27만
+// 알며, 모르는 번호가 있으면 false를 반환함.
+bool ApplySgr(const std::string& params, int& attr);
+// attr 속성을 켜는 SGR ("\x1b[1;4m"). attr이 0이면 빈 문자열
+std::string Sgr(int attr);
+
 }  // namespace ansi
 
 }  // namespace terdoc

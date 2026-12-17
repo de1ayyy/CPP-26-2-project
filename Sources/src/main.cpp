@@ -4,6 +4,7 @@
 //   terdoc --keys      키 확인 모드: 누른 키와 글자의 화면 폭을 보여 줌 (Ctrl+Q로 종료)
 //   terdoc --version   버전을 출력함
 //   terdoc --verify    문서 버전의 해시 체인 검사
+//   terdoc --redraw-eval  화면 부분 갱신의 전송량 측정
 //   terdoc --search, --search-eval, --train, --classify, --logs, --log-eval,
 //   --draft, --draft-eval
 //                      AI 도우미 (비슷한 장애 찾기, 장애 유형 분류)
@@ -17,6 +18,7 @@
 
 #include "ai/ai_commands.h"
 #include "edit/editor.h"
+#include "edit/redraw_eval.h"
 #include "file/version_store.h"
 #include "terminal/key.h"
 #include "terminal/screen.h"
@@ -46,6 +48,8 @@ void PrintUsage() {
       << "  terdoc --verify <문서.tdoc>\n"
       << "                      Ctrl+S로 남긴 버전의 해시 체인 검사\n"
       << "                      (바뀐 버전이 있으면 처음 바뀐 번호를 보여 줌)\n"
+      << "  terdoc --redraw-eval <보고서 폴더>\n"
+      << "                      화면 부분 갱신의 전송량 비교 (1차, 2차)\n"
       << "AI 도우미:\n"
       << "  terdoc --search <폴더> <질의> [bm25|tfidf|tf]\n"
       << "                      지난 보고서에서 비슷한 문단 찾기 (초성도 됨)\n"
@@ -264,6 +268,9 @@ int main(int argc, char* argv[]) {
   }
   if (option == "--draft-eval") {
     return terdoc::RunDraftEvalCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--redraw-eval") {
+    return terdoc::RunRedrawEvalCommand(rest, std::cout, std::cerr);
   }
   if (option == "--help" || option == "-h") {
     PrintUsage();
