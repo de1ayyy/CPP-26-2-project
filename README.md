@@ -11,8 +11,6 @@ Linux, Windows에서 네트워크와 GPU 없이 동작합니다.
 **[보고서](Reports)** · **[소스](Sources/src)** · **[테스트](Sources/tests)** ·
 **[예시 데이터](Sources/data)** · **[빌드·테스트 자동화](.github/workflows/build.yml)**
 
-C++프로그래밍 및 실습 개인 프로젝트입니다 (243135 윤지연).
-
 ---
 
 ## 둘러보기
