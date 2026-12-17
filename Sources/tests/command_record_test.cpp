@@ -183,3 +183,24 @@ TEST(CommandRecord, VerifyCommandChecksRecordsInDocument) {
   EXPECT_TRUE(Contains(out.str(), "1개 중 1개가 바뀜"));
   std::filesystem::remove(std::filesystem::u8path(path));
 }
+
+TEST(CommandRecord, ParsesLogSummaryRequests) {
+  RecordRequest request;
+  std::string error;
+  // #은 로그 요약. 범위가 없으면 파일 전체(last = 0)
+  EXPECT_TRUE(terdoc::ParseRecordRequest("#로그 폴더/app.log", request, error));
+  EXPECT_TRUE(request.summary);
+  EXPECT_TRUE(request.log);
+  EXPECT_EQ(request.path, std::string("로그 폴더/app.log"));
+  EXPECT_EQ(request.first, std::size_t{1});
+  EXPECT_EQ(request.last, std::size_t{0});
+  EXPECT_TRUE(terdoc::ParseRecordRequest("#app.log 100-5000", request, error));
+  EXPECT_EQ(request.path, std::string("app.log"));
+  EXPECT_EQ(request.first, std::size_t{100});
+  EXPECT_EQ(request.last, std::size_t{5000});
+  EXPECT_FALSE(terdoc::ParseRecordRequest("#app.log 9-3", request, error));
+  EXPECT_FALSE(terdoc::ParseRecordRequest("#", request, error));
+  // MakeRecord는 요약을 만들지 않음 (log_summary.h의 MakeSummaryRecord)
+  std::string record;
+  EXPECT_FALSE(terdoc::MakeRecord("#app.log", "t", record, error));
+}

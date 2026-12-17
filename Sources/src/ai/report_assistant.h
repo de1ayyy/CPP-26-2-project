@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "ai/action_draft.h"
+
 namespace terdoc {
 
 // 비슷한 지난 기록 하나
@@ -38,6 +40,15 @@ class ReportAssistant {
   std::vector<SimilarRecord> FindSimilar(const std::string& text,
                                          std::size_t limit,
                                          std::string& error);
+
+  // 조치 초안: query와 비슷한 지난 보고서 5개의 "조치" 칸을 문장으로 나눠
+  // kDraftSentences개를 고름(use_mmr이 false면 점수 순, 비교용). 보고서 점수는
+  // 문단 BM25 점수의 합이고, 관련성은 이를 가장 높은 보고서 점수로 나눈 값임.
+  // 저장 뒤 바뀌었거나 체인이 끊긴 근거는 빼고 dropped에 셈. document에 이미
+  // 있는 문장은 고르지 않음.
+  ActionDraft DraftActions(const std::string& query,
+                           const std::string& document, bool use_mmr,
+                           std::string& error, double lambda = kMmrLambda);
 
   const std::string& folder() const { return folder_; }
   // 색인한 문단 수 (아직 색인하지 않았으면 0)

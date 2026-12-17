@@ -1,4 +1,6 @@
-// 명령줄에서 AI 도우미 기능(비슷한 장애 찾기, 장애 유형 분류)을 실행함.
+// 명령줄에서 AI 도우미 기능(비슷한 장애 찾기, 장애 유형 분류, 로그 요약,
+// 조치 초안)을
+// 실행함.
 // main.cpp가 옵션 뒤의 인자를 넘겨 부르고, 결과는 out에, 오류는 err에 씀.
 // 출력 스트림을 인자로 받아 테스트에서도 결과를 확인할 수 있음.
 
@@ -31,6 +33,29 @@ int RunTrainCommand(const std::vector<std::string>& args, std::ostream& out,
 // 문장의 장애 유형별 확률을 보여 줌.
 int RunClassifyCommand(const std::vector<std::string>& args,
                        std::ostream& out, std::ostream& err);
+
+// terdoc --logs <로그 파일> [시작-끝]
+// 로그 구간을 Drain으로 묶어 새로 나온 묶음, 급증, 오류를 [로그 요약] 기록으로
+// 출력함.
+int RunLogSummaryCommand(const std::vector<std::string>& args,
+                         std::ostream& out, std::ostream& err);
+
+// terdoc --log-eval <정답 표.csv>... [--st 기준]
+// Loghub 정답 표로 Drain과 단순 묶기(숫자만 가림)의 묶음 정확도를 비교함.
+int RunLogEvalCommand(const std::vector<std::string>& args, std::ostream& out,
+                      std::ostream& err);
+
+// terdoc --draft <폴더> <문서> [모델 파일]
+// 문서의 증상, 로그 요약, 유형(모델이 있으면)으로 지난 보고서의 조치 문장을
+// 골라 출처와 검증 상태와 함께 보여 줌.
+int RunDraftCommand(const std::vector<std::string>& args, std::ostream& out,
+                    std::ostream& err);
+
+// terdoc --draft-eval <폴더> <질의 파일>
+// 조치 초안을 점수 순과 MMR로 골라 Hit@3과 문장끼리 비슷한 정도를 비교하고,
+// 보고서 사본을 일부러 고쳐 바뀐 근거를 검증됨으로 내지 않는지 셈.
+int RunDraftEvalCommand(const std::vector<std::string>& args,
+                        std::ostream& out, std::ostream& err);
 
 }  // namespace terdoc
 

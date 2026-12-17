@@ -4,7 +4,8 @@
 //   terdoc --keys      키 확인 모드: 누른 키와 글자의 화면 폭을 보여 줌 (Ctrl+Q로 종료)
 //   terdoc --version   버전을 출력함
 //   terdoc --verify    문서 버전의 해시 체인 검사
-//   terdoc --search, --search-eval, --train, --classify
+//   terdoc --search, --search-eval, --train, --classify, --logs, --log-eval,
+//   --draft, --draft-eval
 //                      AI 도우미 (비슷한 장애 찾기, 장애 유형 분류)
 
 #include <cstdio>
@@ -54,6 +55,14 @@ void PrintUsage() {
       << "                      장애 유형 분류 DNN 학습과 평가\n"
       << "  terdoc --classify <모델 파일> <문장>\n"
       << "                      문장의 장애 유형 분류\n"
+      << "  terdoc --logs <로그 파일> [시작-끝]\n"
+      << "                      로그를 묶어 새로 나옴·급증·오류 요약\n"
+      << "  terdoc --log-eval <정답 표.csv>... [--st 기준]\n"
+      << "                      Loghub 정답으로 로그 묶음 정확도 비교\n"
+      << "  terdoc --draft <폴더> <문서> [모델 파일]\n"
+      << "                      지난 보고서의 조치 문장을 근거와 함께 고르기\n"
+      << "  terdoc --draft-eval <폴더> <질의 파일>\n"
+      << "                      조치 초안 고르기와 근거 검증 평가\n"
       << "편집 키:\n"
       << "  Ctrl+S 저장  Ctrl+Q 끝내기  Ctrl+K 한/영 전환\n"
       << "  Ctrl+T 장애 보고서 양식 (일시, 장비 이름, 유형을 채움.\n"
@@ -69,6 +78,10 @@ void PrintUsage() {
       << "  Ctrl+R 바꾸기 (Tab 칸 바꿈, Enter 바꾸고 다음, Ctrl+A 모두 바꾸기)\n"
       << "  Ctrl+L 지금 문단과 비슷한 지난 기록 3개 (문서가 있는 폴더에서 찾음,\n"
       << "         ↑↓ 고르기, Enter 출처와 함께 인용 넣기, Esc 닫기)\n"
+      << "  Ctrl+N 조치 초안 (증상 칸, 로그 요약, 유형으로 지난 보고서의 조치\n"
+      << "         문장 3개를 고르고 출처와 검증 상태를 붙임. Enter 넣기)\n"
+      << "  Ctrl+W 명령 기록 (명령의 실행 결과, @파일 시작-끝은 로그 구간,\n"
+      << "         #파일 [시작-끝]은 로그 요약을 시각·해시와 함께 넣음)\n"
       << "상태 표시줄의 장애 유형은 지금 폴더의 model.bin(--train으로 저장)을\n"
       << "씀. 가장 높은 확률이 0.5 미만이면 \"유형 미정\"과 후보 2개를 보여 줌\n";
 }
@@ -239,6 +252,18 @@ int main(int argc, char* argv[]) {
   }
   if (option == "--classify") {
     return terdoc::RunClassifyCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--logs") {
+    return terdoc::RunLogSummaryCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--log-eval") {
+    return terdoc::RunLogEvalCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--draft") {
+    return terdoc::RunDraftCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--draft-eval") {
+    return terdoc::RunDraftEvalCommand(rest, std::cout, std::cerr);
   }
   if (option == "--help" || option == "-h") {
     PrintUsage();

@@ -684,6 +684,37 @@ TEST(Editor, CtrlLShowsSimilarRecordsAndQuotesOne) {
   std::filesystem::remove_all(std::filesystem::u8path(folder));
 }
 
+TEST(Editor, CtrlNInsertsActionDraftWithSource) {
+  const std::string folder = MakeReportFolder();
+  Editor editor(folder + "/지금.tdoc");
+  editor.HandleKey(Key::Ctrl('N'));  // 증상이 없으면 창을 열지 않음
+  EXPECT_FALSE(editor.draft_open());
+  EXPECT_TRUE(Contains(editor.message(), "증상이 없음"));
+
+  Type(editor, "증상\n디스크가 꽉 참\n\n조치\n");
+  editor.HandleKey(Key::Ctrl('N'));
+  EXPECT_TRUE(editor.draft_open());
+  EXPECT_EQ(editor.draft().sentences.size(), std::size_t{1});
+  if (editor.draft().sentences.empty()) return;
+  EXPECT_EQ(editor.draft().query, std::string("디스크가 꽉 참"));
+  const Editor::View view = editor.Draw({10, 60});
+  EXPECT_TRUE(Contains(view.lines[6], "조치 초안 (질의: 디스크가 꽉 참)"));
+  EXPECT_TRUE(Contains(view.lines[7], "1. 지난 로그를 압축함"));
+  EXPECT_TRUE(
+      Contains(view.lines[8], "(출처: disk.tdoc 2번 문단, 버전 없음)  관련 1.00"));
+
+  Press(editor, KeyType::kEnter);  // 조치 칸의 빈 줄에 넣음
+  EXPECT_FALSE(editor.draft_open());
+  EXPECT_EQ(editor.Text(),
+            std::string("증상\n디스크가 꽉 참\n\n조치\n지난 로그를 압축함 "
+                        "(출처: disk.tdoc 2번 문단, 버전 없음)"));
+  editor.HandleKey(Key::Ctrl('N'));  // 이미 넣은 문장은 다시 고르지 않음
+  EXPECT_FALSE(editor.draft_open());
+  editor.HandleKey(Key::Ctrl('Z'));  // 넣은 문장은 한 번에 되돌림
+  EXPECT_EQ(editor.Text(), std::string("증상\n디스크가 꽉 참\n\n조치\n"));
+  std::filesystem::remove_all(std::filesystem::u8path(folder));
+}
+
 TEST(Editor, CtrlLNeedsParagraphAndClosesOnOtherKeys) {
   const std::string folder = MakeReportFolder();
   Editor editor(folder + "/지금.tdoc");
@@ -970,6 +1001,33 @@ TEST(Editor, CtrlSKeepsVersionsAndCtrlORestoresOne) {
   std::filesystem::remove(std::filesystem::u8path(path));
   std::filesystem::remove(std::filesystem::u8path(path + ".journal"));
   RemoveVersions(path);
+}
+
+TEST(Editor, InsertsLogSummaryRecord) {
+  const std::string log = TempPath("terdoc_editor_summary.log");
+  {
+    std::ofstream out(std::filesystem::u8path(log), std::ios::binary);
+    for (int i = 0; i < 10; ++i) out << "01:0" << i << " GET /api 200\n";
+    for (int i = 0; i < 10; ++i) {
+      out << "01:1" << i << " write() failed (28: No space left on device)\n";
+    }
+  }
+  Editor editor("문서.tdoc");
+  editor.set_report_source("2026-12-18 02:14", "web-03");
+  editor.HandleKey(Key::Ctrl('W'));
+  Type(editor, "#" + log + " 1-20");
+  Press(editor, KeyType::kEnter);
+  EXPECT_FALSE(editor.recording());
+  const std::string text = editor.Text();
+  EXPECT_TRUE(Contains(text, "[로그 요약] 2026-12-18 02:14 | "));
+  EXPECT_TRUE(Contains(text, " 1-20줄 | 묶음 2개 | 해시 "));
+  EXPECT_TRUE(
+      Contains(text, "\n| 새로 나옴 | 10건 | 11줄부터 | write() failed"));
+  EXPECT_TRUE(terdoc::CheckRecords(text)[0].ok);
+  EXPECT_TRUE(Contains(editor.message(), "로그 요약을 넣음 (4줄)"));
+  editor.HandleKey(Key::Ctrl('Z'));
+  EXPECT_EQ(editor.Text(), std::string(""));
+  std::filesystem::remove(std::filesystem::u8path(log));
 }
 
 TEST(Editor, InsertsCommandRecordAtCursor) {

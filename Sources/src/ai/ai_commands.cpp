@@ -10,10 +10,18 @@
 #include <set>
 #include <system_error>
 
+#include "ai/action_draft.h"
+#include "ai/log_parser.h"
+#include "ai/log_summary.h"
 #include "ai/metrics.h"
+#include "ai/report_assistant.h"
 #include "ai/search_index.h"
 #include "ai/text_classifier.h"
 #include "ai/tokenizer.h"
+#include "ai/type_guesser.h"
+#include "edit/report_template.h"
+#include "file/document_file.h"
+#include "file/version_store.h"
 #include "text/utf8.h"
 
 namespace terdoc {
@@ -401,6 +409,370 @@ int RunClassifyCommand(const std::vector<std::string>& args,
   }
   out << "→ " << labels[order[0]] << " (분류 시간 " << Fixed(elapsed, 3)
       << "ms)\n";
+  return 0;
+}
+
+int RunLogSummaryCommand(const std::vector<std::string>& args,
+                         std::ostream& out, std::ostream& err) {
+  if (args.empty() || args.size() > 2) {
+    err << "사용법: terdoc --logs <로그 파일> [시작-끝]\n";
+    return 1;
+  }
+  std::string input = "#" + args[0];
+  if (args.size() == 2) input += " " + args[1];
+  std::string record;
+  std::string error;
+  if (!MakeSummaryRecord(input, CurrentReportTime(), record, error)) {
+    err << error << "\n";
+    return 1;
+  }
+  out << record;
+  return 0;
+}
+
+int RunLogEvalCommand(const std::vector<std::string>& args, std::ostream& out,
+                      std::ostream& err) {
+  double similarity = 0.5;
+  std::vector<std::string> files;
+  for (std::size_t i = 0; i < args.size(); ++i) {
+    if (args[i] == "--st" && i + 1 < args.size()) {
+      similarity = std::atof(args[++i].c_str());
+    } else {
+      files.push_back(args[i]);
+    }
+  }
+  if (files.empty() || similarity <= 0.0 || similarity > 1.0) {
+    err << "사용법: terdoc --log-eval <정답 표.csv>... [--st 기준]\n"
+        << "  표는 Loghub의 *_log_structured.csv (Content, EventId 칸)\n";
+    return 1;
+  }
+  out << "로그 묶음 정확도 (Drain 기준 " << Fixed(similarity, 2) << ")\n";
+  out << PadRight("데이터", 14) << PadRight("줄", 7)
+      << PadRight("정답 묶음", 11) << PadRight("단순 묶기", 11)
+      << PadRight("Drain", 8) << PadRight("Drain 묶음", 12) << "시간(ms)\n";
+  double baseline_sum = 0.0;
+  double drain_sum = 0.0;
+  std::vector<std::string> all_lines;
+  for (const std::string& path : files) {
+    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+    if (!in) {
+      err << "표를 열 수 없음: " << path << "\n";
+      return 1;
+    }
+    const std::string text((std::istreambuf_iterator<char>(in)),
+                           std::istreambuf_iterator<char>());
+    const std::vector<std::vector<std::string>> rows = ParseCsv(text);
+    std::size_t content = 0;
+    std::size_t event = 0;
+    bool found_content = false;
+    bool found_event = false;
+    for (std::size_t i = 0; !rows.empty() && i < rows[0].size(); ++i) {
+      if (rows[0][i] == "Content") content = i, found_content = true;
+      if (rows[0][i] == "EventId") event = i, found_event = true;
+    }
+    if (!found_content || !found_event) {
+      err << "Content, EventId 칸이 없음: " << path << "\n";
+      return 1;
+    }
+    std::vector<std::string> lines;
+    std::vector<std::string> truth;
+    for (std::size_t r = 1; r < rows.size(); ++r) {
+      if (rows[r].size() <= std::max(content, event)) continue;
+      lines.push_back(rows[r][content]);
+      truth.push_back(rows[r][event]);
+    }
+    if (lines.empty()) {
+      err << "줄이 없음: " << path << "\n";
+      return 1;
+    }
+    const Clock::time_point start = Clock::now();
+    LogParser parser(similarity);
+    std::vector<std::size_t> groups;
+    for (const std::string& line : lines) {
+      const std::size_t group = parser.Add(line);
+      groups.push_back(group == LogParser::npos ? parser.groups().size()
+                                                : group);
+    }
+    const double elapsed = MillisecondsSince(start);
+    const double baseline = GroupingAccuracy(truth, GroupByMaskedText(lines));
+    const double drain = GroupingAccuracy(truth, groups);
+    baseline_sum += baseline;
+    drain_sum += drain;
+    const std::set<std::string> labels(truth.begin(), truth.end());
+    std::string name = std::filesystem::u8path(path).filename().u8string();
+    name = name.substr(0, name.find('_'));
+    out << PadRight(name, 14) << PadRight(std::to_string(lines.size()), 7)
+        << PadRight(std::to_string(labels.size()), 11)
+        << PadRight(Fixed(baseline, 3), 11) << PadRight(Fixed(drain, 3), 8)
+        << PadRight(std::to_string(parser.groups().size()), 12)
+        << Fixed(elapsed, 1) << "\n";
+    all_lines.insert(all_lines.end(), lines.begin(), lines.end());
+  }
+  const double count = static_cast<double>(files.size());
+  out << PadRight("평균", 32) << PadRight(Fixed(baseline_sum / count, 3), 11)
+      << Fixed(drain_sum / count, 3) << "\n";
+
+  // 모든 표의 줄을 이어 한 번에 요약하는 시간 (이상 찾기까지 포함)
+  const Clock::time_point start = Clock::now();
+  const LogSummary summary = SummarizeLog(all_lines);
+  const double elapsed = MillisecondsSince(start);
+  out << "전체 " << all_lines.size() << "줄 요약: " << Fixed(elapsed, 1)
+      << "ms, 묶음 " << summary.groups << "개\n";
+  return 0;
+}
+
+namespace {
+
+// 문서 파일(.tdoc이 아니면 글 파일)을 UTF-8 글로 읽음
+bool ReadDocumentText(const std::string& path, std::string& text,
+                      std::ostream& err) {
+  std::u32string body;
+  switch (LoadDocument(path, body)) {
+    case LoadResult::kOk:
+      text.clear();
+      for (char32_t ch : body) AppendUtf8(ch, text);
+      return true;
+    case LoadResult::kNotDocument: {
+      std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+      text.assign(std::istreambuf_iterator<char>(in),
+                  std::istreambuf_iterator<char>());
+      if (in || in.eof()) return true;
+      break;
+    }
+    case LoadResult::kNotFound:
+    case LoadResult::kReadError:
+      break;
+  }
+  err << "문서를 읽을 수 없음: " << path << "\n";
+  return false;
+}
+
+// 고른 문장끼리의 평균 비슷한 정도 (문장이 2개보다 적으면 0)
+double MeanPairSimilarity(const std::vector<DraftSentence>& sentences) {
+  double sum = 0.0;
+  int pairs = 0;
+  for (std::size_t i = 0; i < sentences.size(); ++i) {
+    for (std::size_t j = 0; j < i; ++j) {
+      sum += TokenCosine(Tokenize(sentences[i].text),
+                         Tokenize(sentences[j].text));
+      ++pairs;
+    }
+  }
+  return pairs == 0 ? 0.0 : sum / pairs;
+}
+
+// 시험용 사본 폴더. 임시 폴더 아래 정한 이름으로 만들고 끝나면 지움
+class DraftEvalCopy {
+ public:
+  DraftEvalCopy()
+      : path_(std::filesystem::temp_directory_path() /
+              "terdoc_draft_eval") {
+    std::error_code ignored;
+    std::filesystem::remove_all(path_, ignored);
+    std::filesystem::create_directories(path_, ignored);
+  }
+  ~DraftEvalCopy() {
+    std::error_code ignored;
+    std::filesystem::remove_all(path_, ignored);
+  }
+  std::string File(const std::string& name) const {
+    return (path_ / std::filesystem::u8path(name)).u8string();
+  }
+  std::string folder() const { return path_.u8string(); }
+
+ private:
+  std::filesystem::path path_;
+};
+
+}  // namespace
+
+int RunDraftCommand(const std::vector<std::string>& args, std::ostream& out,
+                    std::ostream& err) {
+  if (args.size() < 2 || args.size() > 3) {
+    err << "사용법: terdoc --draft <폴더> <문서> [모델 파일]\n";
+    return 1;
+  }
+  std::string document;
+  if (!ReadDocumentText(args[1], document, err)) return 1;
+  std::string type;
+  if (args.size() == 3) {
+    TypeGuesser guesser;
+    std::string error;
+    if (!guesser.Load(args[2], error)) {
+      err << error << "\n";
+      return 1;
+    }
+    type = ReportTypeValue(guesser.Guess(document));
+  }
+  const std::string query = DraftQuery(document, document, type);
+  if (query.find_first_not_of(" \t\r\n") == std::string::npos) {
+    err << "질의로 쓸 증상이 없음: " << args[1] << "\n";
+    return 1;
+  }
+  ReportAssistant assistant(
+      args[0], std::filesystem::u8path(args[1]).filename().u8string());
+  std::string error;
+  const ActionDraft draft = assistant.DraftActions(query, document, true,
+                                                   error);
+  if (!error.empty()) {
+    err << error << "\n";
+    return 1;
+  }
+  out << "조치 초안 (질의: " << Clip(draft.query, 60) << ")\n";
+  if (draft.sentences.empty()) out << "고를 조치 문장이 없음\n";
+  for (std::size_t i = 0; i < draft.sentences.size(); ++i) {
+    out << i + 1 << ". " << DraftLine(draft.sentences[i]) << "  관련 "
+        << Fixed(draft.sentences[i].relevance, 2) << "\n";
+  }
+  if (draft.dropped > 0) {
+    out << "(저장 뒤 바뀌었거나 체인이 끊긴 근거 " << draft.dropped
+        << "개는 뺐음)\n";
+  }
+  return 0;
+}
+
+int RunDraftEvalCommand(const std::vector<std::string>& args,
+                        std::ostream& out, std::ostream& err) {
+  if (args.size() != 2) {
+    err << "사용법: terdoc --draft-eval <폴더> <질의 파일>\n";
+    return 1;
+  }
+  std::vector<EvalQuery> queries;
+  if (!LoadQueries(args[1], queries, err)) return 1;
+
+  // 1. 점수 순과 MMR 비교
+  ReportAssistant assistant(args[0], "");
+  out << "조치 초안 고르기 (질의 " << queries.size() << "개, 문장 "
+      << kDraftSentences << "개씩)\n";
+  out << PadRight("방법", 18) << PadRight("Hit@3", 8)
+      << PadRight("정답 문장 비율", 16) << PadRight("문장끼리 비슷한 정도", 22)
+      << "근거 보고서 수\n";
+  // λ = 1은 점수 순과 같으므로 점수 순 줄로 씀
+  for (const double lambda : {1.0, 0.5, kMmrLambda, 0.9}) {
+    const bool mmr = lambda < 1.0;
+    int hits = 0;
+    int relevant = 0;
+    int picked = 0;
+    double redundancy = 0.0;
+    double reports = 0.0;
+    for (const EvalQuery& query : queries) {
+      std::string error;
+      const ActionDraft draft =
+          assistant.DraftActions(query.text, "", mmr, error, lambda);
+      if (!error.empty()) {
+        err << error << "\n";
+        return 1;
+      }
+      std::set<std::string> sources;
+      bool hit = false;
+      for (const DraftSentence& sentence : draft.sentences) {
+        sources.insert(sentence.source);
+        const bool from_answer =
+            std::find(query.relevant.begin(), query.relevant.end(),
+                      sentence.source) != query.relevant.end();
+        hit = hit || from_answer;
+        relevant += from_answer ? 1 : 0;
+        ++picked;
+      }
+      hits += hit ? 1 : 0;
+      redundancy += MeanPairSimilarity(draft.sentences);
+      reports += static_cast<double>(sources.size());
+    }
+    const double n = static_cast<double>(queries.size());
+    const std::string name =
+        !mmr ? "점수 순"
+             : "MMR (λ=" + Fixed(lambda, 1) +
+                   (lambda == kMmrLambda ? ", 사용)" : ")");
+    out << PadRight(name, 18)
+        << PadRight(Fixed(hits / n, 3), 8)
+        << PadRight(Fixed(picked == 0 ? 0.0
+                                      : static_cast<double>(relevant) / picked,
+                          3),
+                    16)
+        << PadRight(Fixed(redundancy / n, 3), 22)
+        << Fixed(reports / n, 2) << "\n";
+  }
+
+  // 2. 근거 검증: 사본에 버전을 남긴 뒤 일부를 고침
+  namespace fs = std::filesystem;
+  std::vector<std::string> names;
+  std::error_code code;
+  for (const fs::directory_entry& entry :
+       fs::directory_iterator(fs::u8path(args[0]), code)) {
+    if (entry.path().extension() == ".tdoc") {
+      names.push_back(entry.path().filename().u8string());
+    }
+  }
+  std::sort(names.begin(), names.end());
+  if (names.size() < 9) {
+    err << "근거 검증에는 보고서가 9개 이상 필요함\n";
+    return 1;
+  }
+  const DraftEvalCopy copy;
+  for (const std::string& name : names) {
+    std::u32string text;
+    VersionInfo saved;
+    std::string error;
+    if (LoadDocument((fs::u8path(args[0]) / fs::u8path(name)).u8string(),
+                     text) != LoadResult::kOk ||
+        !SaveDocument(copy.File(name), text, error) ||
+        VersionStore(copy.File(name))
+                .Save(text, "2026-12-18 09:00", saved, error) !=
+            VersionResult::kOk) {
+      err << "사본을 만들 수 없음: " << name << " " << error << "\n";
+      return 1;
+    }
+  }
+  // 0·4·8번째는 저장 뒤 조치 칸을 고치고, 2번째는 버전 목록 줄을 고치고,
+  // 6번째는 버전을 지움
+  std::set<std::string> tampered;
+  for (std::size_t i : {0, 4, 8}) {
+    std::u32string text;
+    std::string error;
+    LoadDocument(copy.File(names[i]), text);
+    for (char32_t ch : DecodeUtf8(" 서버를 바로 재부팅함.")) text += ch;
+    SaveDocument(copy.File(names[i]), text, error);
+    tampered.insert(names[i]);
+  }
+  {
+    const std::string index = VersionStore(copy.File(names[2])).IndexPath();
+    std::ifstream in(fs::u8path(index), std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(in)),
+                      std::istreambuf_iterator<char>());
+    in.close();
+    const std::size_t at = bytes.find("09:00");
+    if (at != std::string::npos) bytes.replace(at, 5, "09:01");
+    std::ofstream(fs::u8path(index), std::ios::binary) << bytes;
+    tampered.insert(names[2]);
+  }
+  fs::remove_all(fs::u8path(VersionStore(copy.File(names[6])).folder()), code);
+
+  ReportAssistant copied(copy.folder(), "");
+  int total = 0;
+  int cited = 0;
+  int verified = 0;
+  int no_versions = 0;
+  int wrong = 0;
+  std::size_t dropped = 0;
+  for (const EvalQuery& query : queries) {
+    std::string error;
+    const ActionDraft draft = copied.DraftActions(query.text, "", true, error);
+    dropped += draft.dropped;
+    for (const DraftSentence& sentence : draft.sentences) {
+      ++total;
+      if (!sentence.source.empty() && sentence.paragraph > 0) ++cited;
+      if (sentence.evidence.state == EvidenceState::kVerified) ++verified;
+      if (sentence.evidence.state == EvidenceState::kNoVersions) ++no_versions;
+      if (tampered.count(sentence.source) > 0) ++wrong;
+    }
+  }
+  out << "\n근거 검증 (보고서 " << names.size()
+      << "개 사본에 버전을 남긴 뒤 3개는 본문을, 1개는 버전 목록을 고치고 "
+         "1개는 버전을 지움)\n";
+  out << "낸 문장 " << total << "개 | 출처 있음 " << cited << "개 | 검증됨 "
+      << verified << "개 | 버전 없음 " << no_versions
+      << "개 | 고친 근거에서 낸 문장 " << wrong << "개 | 뺀 근거 " << dropped
+      << "번\n";
   return 0;
 }
 

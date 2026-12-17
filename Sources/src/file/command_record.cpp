@@ -18,6 +18,7 @@ namespace {
 
 constexpr char kCommandMark[] = "[명령 기록] ";
 constexpr char kLogMark[] = "[로그 기록] ";
+constexpr char kSummaryMark[] = "[로그 요약] ";
 constexpr char kEndMark[] = "[기록 끝]";
 constexpr char kHashField[] = " | 해시 ";
 constexpr std::size_t kHashChars = 16;  // 머리에 적는 해시 앞자리 수
@@ -46,8 +47,17 @@ bool ParseLineNumber(const std::string& text, std::size_t& number) {
   return number >= 1;
 }
 
+}  // namespace
+
+bool IsRecordHead(const std::string& line) {
+  return StartsWith(line, kCommandMark) || StartsWith(line, kLogMark) ||
+         StartsWith(line, kSummaryMark);
+}
+
+bool IsRecordEnd(const std::string& line) { return line == kEndMark; }
+
 // 한 줄을 넣을 수 있는 글자로 다듬음
-std::string CleanLine(const std::string& line) {
+std::string CleanRecordLine(const std::string& line) {
   std::string out;
   for (CodePoint ch : DecodeUtf8(line)) {
     if (ch == U'\t') {
@@ -58,6 +68,10 @@ std::string CleanLine(const std::string& line) {
   }
   return out;
 }
+
+namespace {
+
+std::string CleanLine(const std::string& line) { return CleanRecordLine(line); }
 
 // 기록 본문 줄: 출력 줄 앞에 "| "를 붙여 서식·정렬 표시로 읽히지 않게 함
 std::string BodyLine(const std::string& line) {
@@ -115,9 +129,30 @@ bool ParseRecordRequest(const std::string& input, RecordRequest& request,
     error = "실행할 명령이나 @로그파일 시작-끝을 입력함";
     return false;
   }
-  if (text[0] != '@') {
+  if (text[0] != '@' && text[0] != '#') {
     request.command = text;
     return true;
+  }
+  request.summary = text[0] == '#';
+  if (request.summary) {
+    // 요약은 범위를 빼면 파일 전체. 마지막 칸이 범위 모양일 때만 범위로 읽음
+    const std::size_t space = text.find_last_of(" \t");
+    const std::string tail =
+        space == std::string::npos ? "" : text.substr(space + 1);
+    const bool range_like =
+        !tail.empty() &&
+        tail.find_first_not_of("0123456789-") == std::string::npos;
+    if (!range_like) {
+      request.log = true;
+      request.path = Trim(text.substr(1));
+      request.first = 1;
+      request.last = 0;
+      if (request.path.empty()) {
+        error = "요약할 로그 파일이 없음 (예: #app.log 1-5000)";
+        return false;
+      }
+      return true;
+    }
   }
   // 로그 구간: 마지막 빈칸 뒤가 줄 범위, 그 앞이 경로
   const std::size_t space = text.find_last_of(" \t");
@@ -237,8 +272,13 @@ std::string FormatRecord(const RecordRequest& request, const std::string& time,
   }
   head += std::to_string(output.total_lines) + "줄";
 
+  return SealRecord(head, output.lines);
+}
+
+std::string SealRecord(const std::string& head,
+                       const std::vector<std::string>& lines) {
   std::vector<std::string> body;
-  for (const std::string& line : output.lines) body.push_back(BodyLine(line));
+  for (const std::string& line : lines) body.push_back(BodyLine(line));
   std::string record = head + kHashField + RecordHash(head, body) + "\n";
   for (const std::string& line : body) record += line + "\n";
   return record + kEndMark + "\n";
@@ -248,6 +288,10 @@ bool MakeRecord(const std::string& input, const std::string& time,
                 std::string& record, std::string& error) {
   RecordRequest request;
   if (!ParseRecordRequest(input, request, error)) return false;
+  if (request.summary) {
+    error = "로그 요약은 MakeSummaryRecord로 만듦";
+    return false;
+  }
   RecordOutput output;
   const bool done =
       request.log
@@ -274,17 +318,14 @@ std::vector<RecordCheck> CheckRecords(const std::string& text) {
   std::vector<RecordCheck> checks;
   for (std::size_t i = 0; i < lines.size(); ++i) {
     const std::string& line = lines[i];
-    if (!StartsWith(line, kCommandMark) && !StartsWith(line, kLogMark)) {
-      continue;
-    }
+    if (!IsRecordHead(line)) continue;
     RecordCheck check;
     check.line = i + 1;
     check.header = line;
     std::vector<std::string> body;
     std::size_t j = i + 1;
     while (j < lines.size() && lines[j] != kEndMark &&
-           !StartsWith(lines[j], kCommandMark) &&
-           !StartsWith(lines[j], kLogMark)) {
+           !IsRecordHead(lines[j])) {
       body.push_back(lines[j]);
       ++j;
     }

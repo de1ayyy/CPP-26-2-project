@@ -70,6 +70,10 @@ class Editor {
   bool similar_open() const { return similar_open_; }
   const std::vector<SimilarRecord>& similar() const { return similar_; }
   std::size_t similar_selected() const { return similar_selected_; }
+  // Ctrl+N으로 연 조치 초안 창이 열려 있으면 true
+  bool draft_open() const { return draft_open_; }
+  const ActionDraft& draft() const { return draft_; }
+  std::size_t draft_selected() const { return draft_selected_; }
 
   // 상태 표시줄에 장애 유형을 보여 줄 때 쓰는 모델 파일(--train으로 저장).
   // 정하지 않거나 파일이 없으면 유형을 보여 주지 않음
@@ -118,6 +122,18 @@ class Editor {
   void CloseSimilar();
   // 비슷한 기록 창의 화면 줄들 (화면 폭 cols, 최대 max_rows줄)
   std::vector<std::string> SimilarPane(int cols, int max_rows) const;
+  // 문서의 증상·로그 요약·유형으로 지난 보고서의 조치 문장을 골라 아래 창에
+  // 보여 줌
+  void OpenDraft();
+  // 조치 초안 창이 열려 있을 때 누른 키를 처리함. 창에서 쓰지 않는 키면 창을
+  // 닫고 false를 반환해 평소처럼 처리하게 함
+  bool DispatchDraft(const Key& key);
+  // 고른 문장을 출처와 함께 커서가 있는 줄 다음 줄에 넣음. 한 번에 되돌림
+  void InsertDraft();
+  void CloseDraft();
+  // 조치 초안 창의 화면 줄들 (화면 폭 cols, 최대 max_rows줄)
+  std::vector<std::string> DraftPane(int cols, int max_rows) const;
+  std::string DraftMessage() const;
   // 남긴 버전 목록을 아래 창에 보여 줌 (새 버전부터)
   void OpenVersions();
   // 버전 창이 열려 있을 때 누른 키를 처리함. 창에서 쓰지 않는 키면 창을
@@ -184,6 +200,9 @@ class Editor {
   bool similar_open_ = false;
   std::vector<SimilarRecord> similar_;
   std::size_t similar_selected_ = 0;
+  bool draft_open_ = false;
+  ActionDraft draft_;
+  std::size_t draft_selected_ = 0;
   VersionStore version_store_;  // 저장할 때마다 버전을 남김
   bool versions_open_ = false;
   std::vector<VersionInfo> versions_;  // 버전 창의 목록 (새 버전부터)

@@ -78,9 +78,10 @@ class VersionStore {
 
   // number번 버전 파일 경로
   std::string VersionPath(int number) const;
+  // 버전 목록 파일 경로 (폴더 안의 index.txt)
+  std::string IndexPath() const;
 
  private:
-  std::string IndexPath() const;
   // 목록 전체를 임시 파일에 쓴 뒤 이름을 바꿔 한 번에 바꿈
   bool WriteIndex(const std::vector<VersionInfo>& versions,
                   std::string& error) const;

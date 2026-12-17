@@ -25,14 +25,17 @@ constexpr std::size_t kMaxRecordLines = 200;
 
 struct RecordRequest {
   bool log = false;       // true면 로그 파일 구간, false면 셸 명령
+  bool summary = false;   // true면 로그 구간 요약 (#경로, log도 true)
   std::string command;    // 셸 명령 (log가 false일 때)
   std::string path;       // 로그 파일 경로 (log가 true일 때)
   std::size_t first = 0;  // 로그 구간 첫 줄 (1부터)
-  std::size_t last = 0;   // 로그 구간 끝 줄 (포함)
+  std::size_t last = 0;   // 로그 구간 끝 줄 (포함). 요약에서 0이면 파일 끝까지
 };
 
 // Ctrl+W 입력을 해석함. "@경로 시작-끝" 또는 "@경로 줄"은 로그 구간,
-// 나머지는 셸 명령. 잘못된 입력이면 error에 이유를 적고 false
+// "#경로 [시작-끝]"은 로그 요약(범위가 없으면 파일 전체), 나머지는 셸 명령.
+// #은 셸에서 주석이라 명령으로 실행할 일이 없으므로 요약 표시로 씀.
+// 잘못된 입력이면 error에 이유를 적고 false
 bool ParseRecordRequest(const std::string& input, RecordRequest& request,
                         std::string& error);
 
@@ -59,7 +62,20 @@ void SplitOutput(const std::string& text, RecordOutput& output);
 std::string FormatRecord(const RecordRequest& request, const std::string& time,
                          const RecordOutput& output);
 
-// 입력 해석, 실행(또는 읽기), 글 만들기를 한 번에 함
+// 머리 줄 뒤에 해시를 붙이고, 줄마다 "| "를 붙인 본문과 끝 줄을 이어 기록 글을
+// 만듦 (마지막 줄바꿈 포함). 명령 기록, 로그 기록, 로그 요약이 함께 씀
+std::string SealRecord(const std::string& head,
+                       const std::vector<std::string>& lines);
+
+// 한 줄을 넣을 수 있는 글자로 다듬음 (제어 문자는 빼고 탭은 빈칸 4개)
+std::string CleanRecordLine(const std::string& line);
+
+// 명령·로그 기록, 로그 요약의 머리 줄인지
+bool IsRecordHead(const std::string& line);
+// 기록 끝 줄("[기록 끝]")인지
+bool IsRecordEnd(const std::string& line);
+
+// 입력 해석, 실행(또는 읽기), 글 만들기를 한 번에 함 (요약은 log_summary.h)
 bool MakeRecord(const std::string& input, const std::string& time,
                 std::string& record, std::string& error);
 

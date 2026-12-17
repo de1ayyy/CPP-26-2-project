@@ -1,0 +1,1200 @@
+2026-12-18 01:00:02 web-03 nginx[2050]: GET /api/items/75 200 71ms
+2026-12-18 01:00:03 web-03 nginx[2064]: GET /api/orders/39 200 14ms
+2026-12-18 01:00:04 web-03 nginx[2030]: GET /api/items/565 200 57ms
+2026-12-18 01:00:05 web-03 nginx[2028]: GET /health/971 200 10ms
+2026-12-18 01:00:09 web-03 nginx[2006]: GET /api/orders/48 200 74ms
+2026-12-18 01:00:12 web-03 sshd[3429]: Accepted publickey for deploy from 10.0.2.139 port 43859
+2026-12-18 01:00:14 web-03 nginx[2013]: GET /health/585 200 27ms
+2026-12-18 01:00:15 web-03 nginx[2072]: GET /api/items/634 200 29ms
+2026-12-18 01:00:19 web-03 nginx[2099]: GET /login/477 200 77ms
+2026-12-18 01:00:22 web-03 CRON[4306]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:00:24 web-03 nginx[2089]: GET /api/orders/84 200 76ms
+2026-12-18 01:00:28 web-03 nginx[2043]: GET /static/app.js/295 200 80ms
+2026-12-18 01:00:29 web-03 CRON[4524]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:00:32 web-03 nginx[2019]: GET /static/app.js/432 200 8ms
+2026-12-18 01:00:33 web-03 CRON[4782]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:00:36 web-03 nginx[2043]: GET /login/609 200 66ms
+2026-12-18 01:00:40 web-03 nginx[2008]: GET /api/items/968 200 37ms
+2026-12-18 01:00:41 web-03 nginx[2007]: GET /login/663 200 76ms
+2026-12-18 01:00:45 web-03 CRON[4291]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:00:48 web-03 nginx[2002]: GET /static/app.js/364 200 24ms
+2026-12-18 01:00:52 web-03 nginx[2007]: GET /api/orders/787 200 39ms
+2026-12-18 01:00:54 web-03 nginx[2050]: GET /static/app.js/939 200 66ms
+2026-12-18 01:00:58 web-03 nginx[2051]: GET /health/285 200 20ms
+2026-12-18 01:01:01 web-03 sshd[3723]: Accepted publickey for deploy from 10.0.6.253 port 51756
+2026-12-18 01:01:05 web-03 nginx[2029]: GET /api/orders/85 200 25ms
+2026-12-18 01:01:07 web-03 nginx[2001]: GET /static/app.js/852 200 78ms
+2026-12-18 01:01:10 web-03 nginx[2000]: GET /api/orders/430 200 71ms
+2026-12-18 01:01:13 web-03 nginx[2016]: GET /health/974 200 9ms
+2026-12-18 01:01:17 web-03 nginx[2050]: GET /static/app.js/404 200 16ms
+2026-12-18 01:01:21 web-03 nginx[2007]: GET /api/orders/69 200 29ms
+2026-12-18 01:01:22 web-03 nginx[2043]: GET /health/54 200 16ms
+2026-12-18 01:01:24 web-03 monitor: Disk /var usage 92% over threshold 90%
+2026-12-18 01:01:27 web-03 nginx[2078]: GET /api/items/73 200 29ms
+2026-12-18 01:01:29 web-03 nginx[2081]: GET /login/979 200 47ms
+2026-12-18 01:01:33 web-03 nginx[2015]: GET /api/items/870 200 65ms
+2026-12-18 01:01:37 web-03 CRON[4491]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:01:38 web-03 nginx[2018]: GET /api/items/768 200 46ms
+2026-12-18 01:01:42 web-03 nginx[2088]: GET /api/orders/529 200 5ms
+2026-12-18 01:01:45 web-03 nginx[2018]: GET /health/937 200 6ms
+2026-12-18 01:01:48 web-03 nginx[2082]: GET /api/items/713 200 36ms
+2026-12-18 01:01:50 web-03 nginx[2045]: GET /api/orders/546 200 72ms
+2026-12-18 01:01:53 web-03 nginx[2081]: GET /api/orders/628 200 27ms
+2026-12-18 01:01:57 web-03 sshd[3757]: Accepted publickey for deploy from 10.0.3.52 port 56961
+2026-12-18 01:01:58 web-03 nginx[2003]: GET /login/484 200 36ms
+2026-12-18 01:02:01 web-03 nginx[2057]: GET /login/978 200 49ms
+2026-12-18 01:02:02 web-03 nginx[2029]: GET /static/app.js/202 200 46ms
+2026-12-18 01:02:03 web-03 nginx[2061]: GET /login/819 200 13ms
+2026-12-18 01:02:04 web-03 sshd[3931]: Accepted publickey for deploy from 10.0.6.201 port 46531
+2026-12-18 01:02:06 web-03 nginx[2055]: GET /login/89 200 53ms
+2026-12-18 01:02:07 web-03 nginx[2092]: GET /api/orders/175 200 19ms
+2026-12-18 01:02:11 web-03 nginx[2083]: GET /api/orders/627 200 79ms
+2026-12-18 01:02:14 web-03 CRON[4159]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:02:16 web-03 nginx[2002]: GET /api/items/819 200 16ms
+2026-12-18 01:02:18 web-03 nginx[2055]: GET /api/orders/846 200 30ms
+2026-12-18 01:02:20 web-03 nginx[2037]: GET /health/247 200 78ms
+2026-12-18 01:02:24 web-03 nginx[2016]: GET /api/items/932 200 48ms
+2026-12-18 01:02:28 web-03 sshd[3846]: Accepted publickey for deploy from 10.0.8.34 port 57426
+2026-12-18 01:02:29 web-03 nginx[2056]: GET /api/orders/624 200 3ms
+2026-12-18 01:02:31 web-03 nginx[2022]: GET /api/orders/485 200 18ms
+2026-12-18 01:02:34 web-03 nginx[2087]: GET /health/544 200 74ms
+2026-12-18 01:02:35 web-03 nginx[2071]: GET /api/items/255 200 27ms
+2026-12-18 01:02:36 web-03 nginx[2064]: GET /static/app.js/576 200 6ms
+2026-12-18 01:02:37 web-03 nginx[2056]: GET /login/628 200 67ms
+2026-12-18 01:02:39 web-03 nginx[2088]: GET /login/464 200 68ms
+2026-12-18 01:02:43 web-03 nginx[2064]: GET /api/orders/716 200 69ms
+2026-12-18 01:02:46 web-03 sshd[3944]: Accepted publickey for deploy from 10.0.8.229 port 46638
+2026-12-18 01:02:48 web-03 sshd[3426]: Accepted publickey for deploy from 10.0.1.101 port 54487
+2026-12-18 01:02:50 web-03 nginx[2054]: GET /api/items/218 200 41ms
+2026-12-18 01:02:52 web-03 nginx[2091]: GET /login/147 200 35ms
+2026-12-18 01:02:56 web-03 sshd[3224]: Accepted publickey for deploy from 10.0.1.102 port 55966
+2026-12-18 01:02:58 web-03 nginx[2020]: GET /static/app.js/528 200 54ms
+2026-12-18 01:03:00 web-03 nginx[2045]: GET /login/95 200 49ms
+2026-12-18 01:03:04 web-03 nginx[2056]: GET /api/items/394 200 45ms
+2026-12-18 01:03:07 web-03 nginx[2065]: GET /api/items/116 200 32ms
+2026-12-18 01:03:08 web-03 CRON[4086]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:03:09 web-03 nginx[2099]: GET /api/orders/277 200 19ms
+2026-12-18 01:03:12 web-03 sshd[3415]: Accepted publickey for deploy from 10.0.2.138 port 56868
+2026-12-18 01:03:15 web-03 nginx[2011]: GET /login/59 200 26ms
+2026-12-18 01:03:16 web-03 nginx[2034]: GET /api/items/650 200 14ms
+2026-12-18 01:03:17 web-03 sshd[3622]: Accepted publickey for deploy from 10.0.3.18 port 48665
+2026-12-18 01:03:21 web-03 sshd[3011]: Accepted publickey for deploy from 10.0.5.142 port 53689
+2026-12-18 01:03:24 web-03 CRON[4636]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:03:26 web-03 nginx[2014]: GET /api/orders/269 200 9ms
+2026-12-18 01:03:29 web-03 nginx[2080]: GET /login/544 200 29ms
+2026-12-18 01:03:31 web-03 nginx[2034]: GET /login/823 200 5ms
+2026-12-18 01:03:32 web-03 CRON[4015]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:03:34 web-03 nginx[2065]: GET /static/app.js/252 200 60ms
+2026-12-18 01:03:38 web-03 nginx[2084]: GET /static/app.js/560 200 53ms
+2026-12-18 01:03:41 web-03 CRON[4704]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:03:43 web-03 nginx[2043]: GET /api/orders/853 200 20ms
+2026-12-18 01:03:46 web-03 nginx[2006]: GET /api/orders/15 200 12ms
+2026-12-18 01:03:49 web-03 nginx[2055]: GET /api/orders/57 200 13ms
+2026-12-18 01:03:53 web-03 nginx[2064]: GET /login/614 200 34ms
+2026-12-18 01:03:54 web-03 nginx[2058]: GET /api/orders/162 200 37ms
+2026-12-18 01:03:57 web-03 nginx[2046]: GET /login/996 200 73ms
+2026-12-18 01:03:58 web-03 nginx[2039]: GET /api/orders/366 200 26ms
+2026-12-18 01:04:02 web-03 monitor: Disk /var usage 90% over threshold 90%
+2026-12-18 01:04:04 web-03 nginx[2031]: GET /health/795 200 3ms
+2026-12-18 01:04:05 web-03 nginx[2018]: GET /static/app.js/601 200 8ms
+2026-12-18 01:04:08 web-03 nginx[2038]: GET /api/orders/87 200 77ms
+2026-12-18 01:04:10 web-03 CRON[4673]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:04:14 web-03 sshd[3782]: Accepted publickey for deploy from 10.0.5.185 port 56193
+2026-12-18 01:04:16 web-03 nginx[2005]: GET /health/643 200 57ms
+2026-12-18 01:04:18 web-03 nginx[2067]: GET /health/583 200 5ms
+2026-12-18 01:04:20 web-03 sshd[3087]: Accepted publickey for deploy from 10.0.0.11 port 44361
+2026-12-18 01:04:21 web-03 nginx[2048]: GET /static/app.js/572 200 9ms
+2026-12-18 01:04:23 web-03 nginx[2062]: GET /login/4 200 61ms
+2026-12-18 01:04:24 web-03 nginx[2084]: GET /health/68 200 63ms
+2026-12-18 01:04:25 web-03 nginx[2033]: GET /api/orders/747 200 29ms
+2026-12-18 01:04:29 web-03 nginx[2063]: GET /static/app.js/79 200 64ms
+2026-12-18 01:04:32 web-03 CRON[4785]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:04:34 web-03 nginx[2009]: GET /health/151 200 45ms
+2026-12-18 01:04:37 web-03 nginx[2079]: GET /health/137 200 4ms
+2026-12-18 01:04:41 web-03 nginx[2034]: GET /api/items/709 200 30ms
+2026-12-18 01:04:44 web-03 nginx[2090]: GET /health/293 200 62ms
+2026-12-18 01:04:45 web-03 nginx[2070]: GET /api/orders/320 200 13ms
+2026-12-18 01:04:46 web-03 CRON[4296]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:04:50 web-03 nginx[2034]: GET /static/app.js/215 200 29ms
+2026-12-18 01:04:51 web-03 nginx[2018]: GET /health/269 200 49ms
+2026-12-18 01:04:54 web-03 nginx[2014]: GET /login/237 200 66ms
+2026-12-18 01:04:58 web-03 sshd[3403]: Accepted publickey for deploy from 10.0.0.41 port 40117
+2026-12-18 01:05:02 web-03 CRON[4415]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:05:04 web-03 nginx[2053]: GET /login/386 200 43ms
+2026-12-18 01:05:07 web-03 nginx[2000]: GET /login/769 200 46ms
+2026-12-18 01:05:08 web-03 sshd[3962]: Accepted publickey for deploy from 10.0.3.183 port 40384
+2026-12-18 01:05:11 web-03 CRON[4259]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:05:15 web-03 nginx[2049]: GET /health/79 200 49ms
+2026-12-18 01:05:18 web-03 CRON[4874]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:05:19 web-03 nginx[2006]: GET /login/651 200 22ms
+2026-12-18 01:05:22 web-03 nginx[2055]: GET /health/324 200 27ms
+2026-12-18 01:05:26 web-03 nginx[2003]: GET /static/app.js/936 200 73ms
+2026-12-18 01:05:27 web-03 nginx[2006]: GET /static/app.js/462 200 20ms
+2026-12-18 01:05:30 web-03 nginx[2062]: GET /api/items/934 200 73ms
+2026-12-18 01:05:34 web-03 nginx[2053]: GET /login/289 200 41ms
+2026-12-18 01:05:37 web-03 nginx[2051]: GET /api/orders/309 200 64ms
+2026-12-18 01:05:41 web-03 nginx[2015]: GET /api/orders/659 200 23ms
+2026-12-18 01:05:45 web-03 nginx[2070]: GET /api/orders/464 200 45ms
+2026-12-18 01:05:49 web-03 CRON[4437]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:05:51 web-03 nginx[2031]: GET /api/items/179 200 46ms
+2026-12-18 01:05:54 web-03 nginx[2030]: GET /login/265 200 75ms
+2026-12-18 01:05:55 web-03 nginx[2095]: GET /static/app.js/393 200 55ms
+2026-12-18 01:05:57 web-03 nginx[2048]: GET /login/347 200 10ms
+2026-12-18 01:06:00 web-03 nginx[2016]: GET /health/542 200 30ms
+2026-12-18 01:06:02 web-03 nginx[2049]: GET /static/app.js/662 200 60ms
+2026-12-18 01:06:05 web-03 nginx[2002]: GET /api/orders/34 200 57ms
+2026-12-18 01:06:09 web-03 nginx[2075]: GET /static/app.js/1 200 12ms
+2026-12-18 01:06:13 web-03 nginx[2057]: GET /api/orders/802 200 16ms
+2026-12-18 01:06:15 web-03 nginx[2066]: GET /api/items/965 200 61ms
+2026-12-18 01:06:16 web-03 nginx[2000]: GET /api/orders/239 200 75ms
+2026-12-18 01:06:19 web-03 CRON[4985]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:06:22 web-03 nginx[2067]: GET /static/app.js/716 200 17ms
+2026-12-18 01:06:25 web-03 nginx[2067]: GET /health/197 200 52ms
+2026-12-18 01:06:26 web-03 nginx[2001]: GET /health/309 200 61ms
+2026-12-18 01:06:29 web-03 nginx[2082]: GET /api/orders/487 200 70ms
+2026-12-18 01:06:31 web-03 nginx[2003]: GET /static/app.js/722 200 42ms
+2026-12-18 01:06:33 web-03 nginx[2063]: GET /static/app.js/84 200 35ms
+2026-12-18 01:06:37 web-03 nginx[2047]: GET /api/orders/505 200 7ms
+2026-12-18 01:06:41 web-03 nginx[2046]: GET /static/app.js/203 200 3ms
+2026-12-18 01:06:42 web-03 nginx[2026]: GET /static/app.js/994 200 28ms
+2026-12-18 01:06:44 web-03 nginx[2029]: GET /static/app.js/227 200 36ms
+2026-12-18 01:06:47 web-03 nginx[2013]: GET /health/508 200 26ms
+2026-12-18 01:06:51 web-03 sshd[3427]: Accepted publickey for deploy from 10.0.0.243 port 59490
+2026-12-18 01:06:55 web-03 nginx[2006]: GET /api/orders/25 200 79ms
+2026-12-18 01:06:56 web-03 nginx[2090]: GET /api/items/189 200 53ms
+2026-12-18 01:06:59 web-03 nginx[2093]: GET /api/items/82 200 24ms
+2026-12-18 01:07:01 web-03 nginx[2083]: GET /health/765 200 62ms
+2026-12-18 01:07:05 web-03 nginx[2047]: GET /login/454 200 24ms
+2026-12-18 01:07:06 web-03 nginx[2035]: GET /api/items/360 200 56ms
+2026-12-18 01:07:07 web-03 CRON[4574]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:07:09 web-03 CRON[4389]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:07:12 web-03 nginx[2055]: GET /api/items/51 200 63ms
+2026-12-18 01:07:16 web-03 nginx[2024]: GET /login/373 200 63ms
+2026-12-18 01:07:20 web-03 nginx[2031]: GET /static/app.js/42 200 51ms
+2026-12-18 01:07:21 web-03 nginx[2007]: GET /login/200 200 11ms
+2026-12-18 01:07:24 web-03 sshd[3371]: Accepted publickey for deploy from 10.0.4.86 port 41428
+2026-12-18 01:07:27 web-03 nginx[2035]: GET /login/4 200 79ms
+2026-12-18 01:07:28 web-03 CRON[4024]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:07:29 web-03 sshd[3486]: Accepted publickey for deploy from 10.0.7.245 port 52665
+2026-12-18 01:07:33 web-03 nginx[2063]: GET /api/orders/951 200 66ms
+2026-12-18 01:07:36 web-03 nginx[2088]: GET /api/orders/622 200 33ms
+2026-12-18 01:07:39 web-03 nginx[2058]: GET /login/803 200 79ms
+2026-12-18 01:07:41 web-03 nginx[2050]: GET /api/orders/254 200 55ms
+2026-12-18 01:07:42 web-03 nginx[2061]: GET /health/558 200 44ms
+2026-12-18 01:07:46 web-03 nginx[2013]: GET /api/items/272 200 13ms
+2026-12-18 01:07:50 web-03 nginx[2063]: GET /static/app.js/178 200 32ms
+2026-12-18 01:07:54 web-03 nginx[2079]: GET /api/orders/766 200 71ms
+2026-12-18 01:07:55 web-03 sshd[3798]: Accepted publickey for deploy from 10.0.4.76 port 49155
+2026-12-18 01:07:58 web-03 nginx[2032]: GET /login/204 200 59ms
+2026-12-18 01:08:00 web-03 nginx[2030]: GET /api/orders/289 200 77ms
+2026-12-18 01:08:01 web-03 nginx[2050]: GET /login/252 200 67ms
+2026-12-18 01:08:02 web-03 nginx[2083]: GET /static/app.js/38 200 16ms
+2026-12-18 01:08:04 web-03 monitor: Disk /var usage 91% over threshold 90%
+2026-12-18 01:08:05 web-03 CRON[4897]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:08:06 web-03 nginx[2006]: GET /api/orders/615 200 77ms
+2026-12-18 01:08:07 web-03 nginx[2047]: GET /health/887 200 25ms
+2026-12-18 01:08:10 web-03 nginx[2099]: GET /api/items/109 200 79ms
+2026-12-18 01:08:13 web-03 nginx[2027]: GET /api/items/378 200 46ms
+2026-12-18 01:08:15 web-03 nginx[2032]: GET /api/items/614 200 29ms
+2026-12-18 01:08:18 web-03 sshd[3418]: Accepted publickey for deploy from 10.0.5.48 port 50230
+2026-12-18 01:08:19 web-03 nginx[2063]: GET /health/496 200 11ms
+2026-12-18 01:08:23 web-03 nginx[2084]: GET /health/159 200 71ms
+2026-12-18 01:08:25 web-03 nginx[2050]: GET /login/420 200 39ms
+2026-12-18 01:08:29 web-03 nginx[2006]: GET /login/764 200 75ms
+2026-12-18 01:08:33 web-03 sshd[3426]: Accepted publickey for deploy from 10.0.0.222 port 51920
+2026-12-18 01:08:37 web-03 nginx[2093]: GET /static/app.js/209 200 3ms
+2026-12-18 01:08:39 web-03 nginx[2054]: GET /api/items/841 200 14ms
+2026-12-18 01:08:42 web-03 nginx[2058]: GET /api/orders/134 200 4ms
+2026-12-18 01:08:44 web-03 nginx[2082]: GET /static/app.js/92 200 76ms
+2026-12-18 01:08:47 web-03 nginx[2094]: GET /health/176 200 21ms
+2026-12-18 01:08:49 web-03 nginx[2066]: GET /api/orders/948 200 11ms
+2026-12-18 01:08:53 web-03 nginx[2096]: GET /api/orders/309 200 19ms
+2026-12-18 01:08:54 web-03 sshd[3998]: Accepted publickey for deploy from 10.0.7.81 port 41748
+2026-12-18 01:08:58 web-03 nginx[2011]: GET /health/705 200 23ms
+2026-12-18 01:09:00 web-03 nginx[2079]: GET /static/app.js/630 200 28ms
+2026-12-18 01:09:02 web-03 sshd[3578]: Accepted publickey for deploy from 10.0.3.11 port 53098
+2026-12-18 01:09:04 web-03 CRON[4392]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:09:06 web-03 nginx[2031]: GET /api/orders/43 200 74ms
+2026-12-18 01:09:07 web-03 sshd[3683]: Accepted publickey for deploy from 10.0.5.31 port 52774
+2026-12-18 01:09:10 web-03 nginx[2083]: GET /static/app.js/316 200 77ms
+2026-12-18 01:09:14 web-03 nginx[2084]: GET /login/458 200 67ms
+2026-12-18 01:09:15 web-03 nginx[2000]: GET /health/502 200 62ms
+2026-12-18 01:09:19 web-03 nginx[2022]: GET /static/app.js/410 200 16ms
+2026-12-18 01:09:22 web-03 nginx[2055]: GET /login/94 200 59ms
+2026-12-18 01:09:23 web-03 nginx[2005]: GET /api/orders/85 200 43ms
+2026-12-18 01:09:24 web-03 nginx[2006]: GET /health/917 200 51ms
+2026-12-18 01:09:26 web-03 nginx[2003]: GET /api/items/629 200 17ms
+2026-12-18 01:09:30 web-03 nginx[2036]: GET /api/orders/703 200 31ms
+2026-12-18 01:09:33 web-03 nginx[2078]: GET /login/163 200 44ms
+2026-12-18 01:09:36 web-03 sshd[3926]: Accepted publickey for deploy from 10.0.7.37 port 48328
+2026-12-18 01:09:40 web-03 nginx[2026]: GET /health/270 200 67ms
+2026-12-18 01:09:43 web-03 nginx[2004]: GET /api/orders/187 200 54ms
+2026-12-18 01:09:46 web-03 nginx[2086]: GET /login/917 200 51ms
+2026-12-18 01:09:49 web-03 nginx[2014]: GET /health/50 200 49ms
+2026-12-18 01:09:53 web-03 CRON[4568]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:09:54 web-03 nginx[2032]: GET /health/645 200 53ms
+2026-12-18 01:09:57 web-03 nginx[2033]: GET /static/app.js/378 200 76ms
+2026-12-18 01:10:00 web-03 nginx[2097]: GET /api/items/453 200 32ms
+2026-12-18 01:10:01 web-03 nginx[2037]: GET /health/260 200 42ms
+2026-12-18 01:10:04 web-03 nginx[2093]: GET /api/items/766 200 7ms
+2026-12-18 01:10:07 web-03 nginx[2078]: GET /static/app.js/428 200 68ms
+2026-12-18 01:10:08 web-03 nginx[2016]: GET /static/app.js/233 200 8ms
+2026-12-18 01:10:09 web-03 nginx[2072]: GET /login/312 200 16ms
+2026-12-18 01:10:11 web-03 nginx[2052]: GET /health/309 200 78ms
+2026-12-18 01:10:14 web-03 nginx[2079]: GET /static/app.js/163 200 20ms
+2026-12-18 01:10:16 web-03 nginx[2090]: GET /api/orders/462 200 15ms
+2026-12-18 01:10:18 web-03 nginx[2085]: GET /login/412 200 36ms
+2026-12-18 01:10:19 web-03 CRON[4660]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:10:22 web-03 sshd[3608]: Accepted publickey for deploy from 10.0.9.114 port 59722
+2026-12-18 01:10:26 web-03 CRON[4254]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:10:27 web-03 nginx[2005]: GET /api/items/545 200 6ms
+2026-12-18 01:10:29 web-03 nginx[2020]: GET /api/items/934 200 16ms
+2026-12-18 01:10:31 web-03 nginx[2018]: GET /static/app.js/205 200 69ms
+2026-12-18 01:10:35 web-03 nginx[2078]: GET /api/orders/521 200 42ms
+2026-12-18 01:10:36 web-03 nginx[2092]: GET /static/app.js/733 200 71ms
+2026-12-18 01:10:40 web-03 monitor: Disk /var usage 92% over threshold 90%
+2026-12-18 01:10:41 web-03 CRON[4759]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:10:43 web-03 nginx[2028]: GET /api/items/268 200 32ms
+2026-12-18 01:10:44 web-03 nginx[2042]: GET /login/729 200 9ms
+2026-12-18 01:10:48 web-03 nginx[2087]: GET /health/996 200 36ms
+2026-12-18 01:10:50 web-03 nginx[2010]: GET /health/16 200 24ms
+2026-12-18 01:10:52 web-03 nginx[2095]: GET /api/orders/968 200 23ms
+2026-12-18 01:10:55 web-03 nginx[2024]: GET /static/app.js/337 200 79ms
+2026-12-18 01:10:59 web-03 nginx[2060]: GET /health/715 200 3ms
+2026-12-18 01:11:03 web-03 sshd[3978]: Accepted publickey for deploy from 10.0.3.147 port 50084
+2026-12-18 01:11:07 web-03 nginx[2079]: GET /health/80 200 75ms
+2026-12-18 01:11:09 web-03 CRON[4033]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:11:10 web-03 nginx[2079]: GET /api/orders/354 200 21ms
+2026-12-18 01:11:11 web-03 nginx[2005]: GET /api/orders/710 200 8ms
+2026-12-18 01:11:12 web-03 nginx[2008]: GET /health/781 200 49ms
+2026-12-18 01:11:13 web-03 nginx[2096]: GET /static/app.js/110 200 34ms
+2026-12-18 01:11:14 web-03 nginx[2004]: GET /api/items/973 200 14ms
+2026-12-18 01:11:17 web-03 sshd[3488]: Accepted publickey for deploy from 10.0.1.34 port 43206
+2026-12-18 01:11:19 web-03 nginx[2037]: GET /login/345 200 57ms
+2026-12-18 01:11:22 web-03 nginx[2032]: GET /login/50 200 50ms
+2026-12-18 01:11:26 web-03 CRON[4871]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:11:27 web-03 nginx[2100]: GET /static/app.js/32 200 58ms
+2026-12-18 01:11:28 web-03 nginx[2044]: GET /static/app.js/722 200 9ms
+2026-12-18 01:11:30 web-03 nginx[2091]: GET /api/items/589 200 39ms
+2026-12-18 01:11:31 web-03 nginx[2067]: GET /api/orders/296 200 9ms
+2026-12-18 01:11:35 web-03 monitor: Disk /var usage 90% over threshold 90%
+2026-12-18 01:11:37 web-03 nginx[2063]: GET /health/356 200 68ms
+2026-12-18 01:11:39 web-03 nginx[2036]: GET /api/orders/961 200 32ms
+2026-12-18 01:11:40 web-03 nginx[2081]: GET /api/items/503 200 74ms
+2026-12-18 01:11:43 web-03 nginx[2045]: GET /api/items/411 200 53ms
+2026-12-18 01:11:44 web-03 sshd[3432]: Accepted publickey for deploy from 10.0.0.96 port 46754
+2026-12-18 01:11:48 web-03 nginx[2069]: GET /health/176 200 51ms
+2026-12-18 01:11:50 web-03 CRON[4966]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:11:51 web-03 nginx[2044]: GET /health/335 200 69ms
+2026-12-18 01:11:55 web-03 nginx[2084]: GET /health/760 200 44ms
+2026-12-18 01:11:59 web-03 nginx[2088]: GET /login/594 200 32ms
+2026-12-18 01:12:03 web-03 nginx[2082]: GET /api/orders/520 200 27ms
+2026-12-18 01:12:05 web-03 nginx[2092]: GET /api/orders/999 200 34ms
+2026-12-18 01:12:08 web-03 nginx[2020]: GET /api/orders/336 200 27ms
+2026-12-18 01:12:09 web-03 nginx[2021]: GET /api/items/201 200 52ms
+2026-12-18 01:12:11 web-03 nginx[2038]: GET /login/446 200 38ms
+2026-12-18 01:12:12 web-03 nginx[2035]: GET /api/orders/907 200 52ms
+2026-12-18 01:12:13 web-03 nginx[2051]: GET /static/app.js/711 200 31ms
+2026-12-18 01:12:16 web-03 nginx[2059]: GET /api/items/146 200 35ms
+2026-12-18 01:12:20 web-03 nginx[2000]: GET /api/orders/930 200 58ms
+2026-12-18 01:12:24 web-03 nginx[2029]: GET /health/873 200 32ms
+2026-12-18 01:12:25 web-03 nginx[2058]: GET /static/app.js/321 200 36ms
+2026-12-18 01:12:26 web-03 nginx[2053]: GET /api/orders/802 200 54ms
+2026-12-18 01:12:28 web-03 nginx[2032]: GET /static/app.js/495 200 61ms
+2026-12-18 01:12:32 web-03 nginx[2066]: GET /api/orders/916 200 44ms
+2026-12-18 01:12:36 web-03 nginx[2062]: GET /api/items/40 200 35ms
+2026-12-18 01:12:38 web-03 nginx[2091]: GET /api/orders/532 200 47ms
+2026-12-18 01:12:42 web-03 nginx[2069]: GET /api/orders/735 200 63ms
+2026-12-18 01:12:45 web-03 nginx[2066]: GET /login/421 200 61ms
+2026-12-18 01:12:47 web-03 nginx[2050]: GET /health/782 200 18ms
+2026-12-18 01:12:50 web-03 nginx[2081]: GET /api/items/259 200 38ms
+2026-12-18 01:12:51 web-03 nginx[2001]: GET /api/items/429 200 56ms
+2026-12-18 01:12:54 web-03 nginx[2074]: GET /login/112 200 31ms
+2026-12-18 01:12:58 web-03 nginx[2067]: GET /api/orders/821 200 53ms
+2026-12-18 01:13:00 web-03 nginx[2016]: GET /api/items/830 200 27ms
+2026-12-18 01:13:02 web-03 nginx[2018]: GET /login/683 200 55ms
+2026-12-18 01:13:05 web-03 nginx[2097]: GET /health/666 200 19ms
+2026-12-18 01:13:09 web-03 nginx[2045]: GET /api/orders/274 200 51ms
+2026-12-18 01:13:13 web-03 nginx[2086]: GET /api/orders/494 200 3ms
+2026-12-18 01:13:16 web-03 sshd[3366]: Accepted publickey for deploy from 10.0.3.168 port 49890
+2026-12-18 01:13:20 web-03 nginx[2054]: GET /health/653 200 13ms
+2026-12-18 01:13:23 web-03 nginx[2019]: GET /login/875 200 52ms
+2026-12-18 01:13:26 web-03 nginx[2100]: GET /api/orders/544 200 47ms
+2026-12-18 01:13:27 web-03 nginx[2084]: GET /api/items/215 200 12ms
+2026-12-18 01:13:30 web-03 nginx[2077]: GET /api/items/593 200 21ms
+2026-12-18 01:13:32 web-03 sshd[3794]: Accepted publickey for deploy from 10.0.7.89 port 45002
+2026-12-18 01:13:36 web-03 nginx[2068]: GET /api/orders/625 200 80ms
+2026-12-18 01:13:37 web-03 CRON[4684]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:13:40 web-03 CRON[4202]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:13:42 web-03 nginx[2067]: GET /api/items/760 200 59ms
+2026-12-18 01:13:43 web-03 nginx[2071]: GET /api/items/271 200 56ms
+2026-12-18 01:13:45 web-03 nginx[2060]: GET /static/app.js/571 200 10ms
+2026-12-18 01:13:47 web-03 nginx[2089]: GET /static/app.js/253 200 66ms
+2026-12-18 01:13:48 web-03 nginx[2020]: GET /login/480 200 75ms
+2026-12-18 01:13:51 web-03 nginx[2059]: GET /login/437 200 56ms
+2026-12-18 01:13:52 web-03 CRON[4184]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:13:53 web-03 nginx[2002]: GET /health/47 200 45ms
+2026-12-18 01:13:54 web-03 sshd[3522]: Accepted publickey for deploy from 10.0.7.125 port 44734
+2026-12-18 01:13:58 web-03 nginx[2080]: GET /api/orders/347 200 15ms
+2026-12-18 01:14:01 web-03 sshd[3349]: Accepted publickey for deploy from 10.0.7.200 port 57220
+2026-12-18 01:14:03 web-03 nginx[2036]: GET /static/app.js/351 200 57ms
+2026-12-18 01:14:04 web-03 nginx[2037]: GET /login/364 200 66ms
+2026-12-18 01:14:07 web-03 nginx[2064]: GET /login/999 200 29ms
+2026-12-18 01:14:08 web-03 nginx[2042]: GET /api/orders/325 200 41ms
+2026-12-18 01:14:09 web-03 nginx[2100]: GET /api/items/409 200 73ms
+2026-12-18 01:14:10 web-03 sshd[3408]: Accepted publickey for deploy from 10.0.4.28 port 40203
+2026-12-18 01:14:14 web-03 nginx[2077]: GET /api/items/808 200 67ms
+2026-12-18 01:14:18 web-03 CRON[4631]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:14:19 web-03 nginx[2027]: GET /api/items/684 200 61ms
+2026-12-18 01:14:21 web-03 nginx[2012]: GET /api/orders/891 200 7ms
+2026-12-18 01:14:22 web-03 nginx[2083]: GET /api/items/378 200 20ms
+2026-12-18 01:14:25 web-03 nginx[2038]: GET /api/orders/432 200 7ms
+2026-12-18 01:14:29 web-03 nginx[2072]: GET /health/957 200 9ms
+2026-12-18 01:14:30 web-03 nginx[2015]: GET /static/app.js/590 200 54ms
+2026-12-18 01:14:31 web-03 nginx[2087]: GET /static/app.js/609 200 78ms
+2026-12-18 01:14:33 web-03 CRON[4486]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:14:34 web-03 nginx[2010]: GET /static/app.js/218 200 22ms
+2026-12-18 01:14:38 web-03 nginx[2000]: GET /api/items/701 200 18ms
+2026-12-18 01:14:39 web-03 CRON[4223]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:14:41 web-03 sshd[3483]: Accepted publickey for deploy from 10.0.0.71 port 58644
+2026-12-18 01:14:43 web-03 nginx[2006]: GET /login/793 200 21ms
+2026-12-18 01:14:44 web-03 nginx[2037]: GET /health/727 200 66ms
+2026-12-18 01:14:47 web-03 nginx[2006]: GET /api/items/12 200 10ms
+2026-12-18 01:14:48 web-03 nginx[2049]: GET /login/320 200 79ms
+2026-12-18 01:14:52 web-03 nginx[2077]: GET /api/items/324 200 50ms
+2026-12-18 01:14:56 web-03 CRON[4481]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:14:58 web-03 nginx[2014]: GET /login/977 200 23ms
+2026-12-18 01:15:02 web-03 nginx[2061]: GET /static/app.js/797 200 60ms
+2026-12-18 01:15:05 web-03 CRON[4299]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:15:08 web-03 nginx[2077]: GET /api/items/852 200 22ms
+2026-12-18 01:15:11 web-03 nginx[2074]: GET /static/app.js/910 200 34ms
+2026-12-18 01:15:15 web-03 nginx[2077]: GET /api/orders/827 200 60ms
+2026-12-18 01:15:16 web-03 nginx[2041]: GET /login/275 200 57ms
+2026-12-18 01:15:17 web-03 nginx[2036]: GET /api/orders/832 200 76ms
+2026-12-18 01:15:21 web-03 nginx[2044]: GET /health/88 200 72ms
+2026-12-18 01:15:25 web-03 nginx[2025]: GET /api/orders/317 200 80ms
+2026-12-18 01:15:29 web-03 nginx[2059]: GET /api/orders/949 200 35ms
+2026-12-18 01:15:30 web-03 nginx[2049]: GET /static/app.js/554 200 14ms
+2026-12-18 01:15:33 web-03 nginx[2098]: GET /api/items/239 200 53ms
+2026-12-18 01:15:36 web-03 nginx[2066]: GET /login/489 200 67ms
+2026-12-18 01:15:38 web-03 nginx[2027]: GET /api/orders/95 200 26ms
+2026-12-18 01:15:41 web-03 sshd[3371]: Accepted publickey for deploy from 10.0.9.145 port 51760
+2026-12-18 01:15:43 web-03 nginx[2031]: GET /api/items/945 200 66ms
+2026-12-18 01:15:44 web-03 nginx[2047]: GET /static/app.js/807 200 13ms
+2026-12-18 01:15:45 web-03 nginx[2044]: GET /login/532 200 80ms
+2026-12-18 01:15:46 web-03 nginx[2026]: GET /health/498 200 78ms
+2026-12-18 01:15:49 web-03 nginx[2099]: GET /login/437 200 15ms
+2026-12-18 01:15:51 web-03 CRON[4260]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:15:54 web-03 sshd[3205]: Accepted publickey for deploy from 10.0.2.97 port 42741
+2026-12-18 01:15:55 web-03 nginx[2071]: GET /login/892 200 61ms
+2026-12-18 01:15:56 web-03 nginx[2076]: GET /static/app.js/945 200 18ms
+2026-12-18 01:15:57 web-03 nginx[2032]: GET /login/579 200 32ms
+2026-12-18 01:16:01 web-03 nginx[2023]: GET /static/app.js/871 200 23ms
+2026-12-18 01:16:03 web-03 nginx[2092]: GET /api/orders/177 200 7ms
+2026-12-18 01:16:06 web-03 CRON[4060]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:16:07 web-03 CRON[4857]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:16:10 web-03 CRON[4805]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:16:14 web-03 nginx[2007]: GET /api/items/149 200 43ms
+2026-12-18 01:16:16 web-03 nginx[2086]: GET /login/604 200 78ms
+2026-12-18 01:16:17 web-03 nginx[2060]: GET /login/381 200 35ms
+2026-12-18 01:16:20 web-03 nginx[2061]: GET /static/app.js/173 200 59ms
+2026-12-18 01:16:22 web-03 nginx[2086]: GET /api/items/480 200 27ms
+2026-12-18 01:16:24 web-03 nginx[2028]: GET /api/items/957 200 50ms
+2026-12-18 01:16:26 web-03 sshd[3796]: Accepted publickey for deploy from 10.0.7.246 port 43178
+2026-12-18 01:16:30 web-03 CRON[4862]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:16:31 web-03 nginx[2057]: GET /login/331 200 32ms
+2026-12-18 01:16:34 web-03 nginx[2018]: GET /login/227 200 10ms
+2026-12-18 01:16:38 web-03 nginx[2070]: GET /api/orders/450 200 22ms
+2026-12-18 01:16:42 web-03 nginx[2031]: GET /api/orders/27 200 37ms
+2026-12-18 01:16:45 web-03 nginx[2042]: GET /api/orders/267 200 65ms
+2026-12-18 01:16:49 web-03 nginx[2061]: GET /api/items/158 200 68ms
+2026-12-18 01:16:51 web-03 nginx[2071]: GET /static/app.js/856 200 39ms
+2026-12-18 01:16:53 web-03 nginx[2046]: GET /static/app.js/268 200 33ms
+2026-12-18 01:16:54 web-03 CRON[4399]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:16:56 web-03 nginx[2007]: GET /login/148 200 5ms
+2026-12-18 01:16:59 web-03 nginx[2065]: GET /api/orders/454 200 3ms
+2026-12-18 01:17:02 web-03 nginx[2023]: GET /login/446 200 8ms
+2026-12-18 01:17:04 web-03 CRON[4283]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:17:06 web-03 nginx[2023]: GET /health/789 200 32ms
+2026-12-18 01:17:08 web-03 nginx[2076]: GET /api/items/849 200 14ms
+2026-12-18 01:17:12 web-03 sshd[3779]: Accepted publickey for deploy from 10.0.4.45 port 46751
+2026-12-18 01:17:14 web-03 nginx[2074]: GET /login/208 200 4ms
+2026-12-18 01:17:18 web-03 nginx[2092]: GET /api/items/531 200 47ms
+2026-12-18 01:17:22 web-03 nginx[2011]: GET /api/items/420 200 64ms
+2026-12-18 01:17:25 web-03 nginx[2031]: GET /api/orders/577 200 49ms
+2026-12-18 01:17:28 web-03 nginx[2073]: GET /health/879 200 3ms
+2026-12-18 01:17:32 web-03 nginx[2066]: GET /api/items/124 200 48ms
+2026-12-18 01:17:35 web-03 nginx[2099]: GET /static/app.js/591 200 10ms
+2026-12-18 01:17:36 web-03 nginx[2093]: GET /static/app.js/458 200 68ms
+2026-12-18 01:17:38 web-03 nginx[2002]: GET /api/orders/991 200 14ms
+2026-12-18 01:17:40 web-03 nginx[2021]: GET /api/items/320 200 35ms
+2026-12-18 01:17:41 web-03 nginx[2002]: GET /api/items/949 200 27ms
+2026-12-18 01:17:45 web-03 nginx[2066]: GET /api/orders/720 200 59ms
+2026-12-18 01:17:46 web-03 nginx[2091]: GET /api/orders/47 200 37ms
+2026-12-18 01:17:50 web-03 nginx[2074]: GET /health/780 200 38ms
+2026-12-18 01:17:51 web-03 nginx[2051]: GET /api/orders/555 200 78ms
+2026-12-18 01:17:53 web-03 nginx[2018]: GET /health/474 200 53ms
+2026-12-18 01:17:54 web-03 nginx[2081]: GET /static/app.js/711 200 56ms
+2026-12-18 01:17:55 web-03 nginx[2050]: GET /api/items/796 200 49ms
+2026-12-18 01:17:57 web-03 nginx[2042]: GET /static/app.js/864 200 75ms
+2026-12-18 01:18:00 web-03 sshd[3834]: Accepted publickey for deploy from 10.0.6.217 port 58385
+2026-12-18 01:18:02 web-03 nginx[2087]: GET /login/256 200 57ms
+2026-12-18 01:18:03 web-03 nginx[2046]: GET /api/items/544 200 26ms
+2026-12-18 01:18:07 web-03 nginx[2025]: GET /health/686 200 5ms
+2026-12-18 01:18:11 web-03 nginx[2050]: GET /static/app.js/649 200 8ms
+2026-12-18 01:18:12 web-03 sshd[3035]: Accepted publickey for deploy from 10.0.9.69 port 48959
+2026-12-18 01:18:13 web-03 nginx[2079]: GET /api/items/257 200 18ms
+2026-12-18 01:18:17 web-03 nginx[2030]: GET /api/items/295 200 17ms
+2026-12-18 01:18:19 web-03 nginx[2015]: GET /api/items/609 200 68ms
+2026-12-18 01:18:20 web-03 CRON[4477]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:18:22 web-03 nginx[2056]: GET /api/items/524 200 19ms
+2026-12-18 01:18:26 web-03 sshd[3591]: Accepted publickey for deploy from 10.0.4.71 port 47975
+2026-12-18 01:18:29 web-03 nginx[2058]: GET /health/712 200 75ms
+2026-12-18 01:18:33 web-03 nginx[2025]: GET /health/728 200 49ms
+2026-12-18 01:18:36 web-03 nginx[2078]: GET /static/app.js/481 200 42ms
+2026-12-18 01:18:39 web-03 nginx[2028]: GET /api/orders/525 200 72ms
+2026-12-18 01:18:43 web-03 nginx[2001]: GET /login/167 200 33ms
+2026-12-18 01:18:46 web-03 nginx[2062]: GET /login/292 200 30ms
+2026-12-18 01:18:47 web-03 nginx[2020]: GET /health/69 200 80ms
+2026-12-18 01:18:51 web-03 sshd[3673]: Accepted publickey for deploy from 10.0.0.133 port 52710
+2026-12-18 01:18:54 web-03 sshd[3753]: Accepted publickey for deploy from 10.0.1.134 port 47378
+2026-12-18 01:18:56 web-03 CRON[4426]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:18:59 web-03 nginx[2017]: GET /api/orders/632 200 38ms
+2026-12-18 01:19:00 web-03 sshd[3756]: Accepted publickey for deploy from 10.0.7.69 port 44170
+2026-12-18 01:19:01 web-03 nginx[2000]: GET /static/app.js/785 200 73ms
+2026-12-18 01:19:05 web-03 nginx[2050]: GET /health/154 200 56ms
+2026-12-18 01:19:08 web-03 sshd[3893]: Accepted publickey for deploy from 10.0.9.156 port 43638
+2026-12-18 01:19:12 web-03 nginx[2088]: GET /static/app.js/295 200 48ms
+2026-12-18 01:19:16 web-03 nginx[2067]: GET /health/610 200 52ms
+2026-12-18 01:19:17 web-03 nginx[2100]: GET /static/app.js/390 200 59ms
+2026-12-18 01:19:20 web-03 nginx[2018]: GET /static/app.js/590 200 51ms
+2026-12-18 01:19:21 web-03 nginx[2042]: GET /login/993 200 80ms
+2026-12-18 01:19:24 web-03 sshd[3209]: Accepted publickey for deploy from 10.0.6.229 port 40350
+2026-12-18 01:19:27 web-03 nginx[2072]: GET /static/app.js/308 200 71ms
+2026-12-18 01:19:31 web-03 nginx[2066]: GET /health/745 200 58ms
+2026-12-18 01:19:34 web-03 nginx[2005]: GET /health/693 200 47ms
+2026-12-18 01:19:35 web-03 nginx[2086]: GET /api/items/538 200 32ms
+2026-12-18 01:19:38 web-03 nginx[2064]: GET /static/app.js/665 200 74ms
+2026-12-18 01:19:40 web-03 CRON[4900]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:19:44 web-03 nginx[2062]: GET /static/app.js/451 200 78ms
+2026-12-18 01:19:45 web-03 nginx[2021]: GET /login/326 200 49ms
+2026-12-18 01:19:48 web-03 CRON[4524]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:19:51 web-03 nginx[2088]: GET /login/841 200 68ms
+2026-12-18 01:19:55 web-03 sshd[3646]: Accepted publickey for deploy from 10.0.2.135 port 49500
+2026-12-18 01:19:57 web-03 sshd[3517]: Accepted publickey for deploy from 10.0.3.106 port 45977
+2026-12-18 01:19:58 web-03 nginx[2045]: GET /health/647 200 8ms
+2026-12-18 01:19:59 web-03 nginx[2100]: GET /api/items/315 200 73ms
+2026-12-18 01:20:02 web-03 monitor: Disk /var usage 91% over threshold 90%
+2026-12-18 01:20:03 web-03 sshd[3684]: Accepted publickey for deploy from 10.0.0.51 port 45740
+2026-12-18 01:20:06 web-03 nginx[2082]: GET /health/527 200 21ms
+2026-12-18 01:20:10 web-03 nginx[2077]: GET /api/items/149 200 23ms
+2026-12-18 01:20:11 web-03 nginx[2003]: GET /api/items/78 200 24ms
+2026-12-18 01:20:15 web-03 CRON[4842]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:20:19 web-03 nginx[2007]: GET /api/items/701 200 77ms
+2026-12-18 01:20:21 web-03 nginx[2045]: GET /login/174 200 7ms
+2026-12-18 01:20:22 web-03 nginx[2074]: GET /api/items/358 200 27ms
+2026-12-18 01:20:26 web-03 nginx[2002]: GET /api/items/226 200 53ms
+2026-12-18 01:20:27 web-03 nginx[2056]: GET /api/items/636 200 33ms
+2026-12-18 01:20:28 web-03 nginx[2020]: GET /health/876 200 25ms
+2026-12-18 01:20:32 web-03 nginx[2038]: GET /static/app.js/618 200 35ms
+2026-12-18 01:20:36 web-03 CRON[4972]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:20:40 web-03 nginx[2086]: GET /health/227 200 55ms
+2026-12-18 01:20:44 web-03 nginx[2002]: GET /api/orders/90 200 25ms
+2026-12-18 01:20:48 web-03 nginx[2023]: GET /api/items/995 200 40ms
+2026-12-18 01:20:51 web-03 nginx[2014]: GET /login/547 200 52ms
+2026-12-18 01:20:52 web-03 nginx[2015]: GET /static/app.js/846 200 47ms
+2026-12-18 01:20:56 web-03 nginx[2024]: GET /static/app.js/291 200 47ms
+2026-12-18 01:20:57 web-03 nginx[2035]: GET /api/items/350 200 22ms
+2026-12-18 01:20:59 web-03 nginx[2011]: GET /api/orders/277 200 72ms
+2026-12-18 01:21:01 web-03 sshd[3568]: Accepted publickey for deploy from 10.0.7.120 port 47870
+2026-12-18 01:21:04 web-03 nginx[2027]: GET /static/app.js/386 200 77ms
+2026-12-18 01:21:08 web-03 nginx[2064]: GET /api/orders/233 200 60ms
+2026-12-18 01:21:11 web-03 nginx[2076]: GET /static/app.js/602 200 50ms
+2026-12-18 01:21:15 web-03 nginx[2077]: GET /health/218 200 19ms
+2026-12-18 01:21:16 web-03 sshd[3694]: Accepted publickey for deploy from 10.0.8.24 port 57779
+2026-12-18 01:21:20 web-03 sshd[3029]: Accepted publickey for deploy from 10.0.9.38 port 50183
+2026-12-18 01:21:21 web-03 nginx[2088]: GET /api/orders/795 200 32ms
+2026-12-18 01:21:22 web-03 nginx[2008]: GET /health/936 200 49ms
+2026-12-18 01:21:25 web-03 sshd[3197]: Accepted publickey for deploy from 10.0.1.184 port 50199
+2026-12-18 01:21:28 web-03 nginx[2016]: GET /static/app.js/290 200 48ms
+2026-12-18 01:21:32 web-03 nginx[2099]: GET /api/orders/960 200 38ms
+2026-12-18 01:21:35 web-03 nginx[2086]: GET /login/919 200 55ms
+2026-12-18 01:21:39 web-03 nginx[2031]: GET /static/app.js/361 200 15ms
+2026-12-18 01:21:40 web-03 nginx[2034]: GET /health/752 200 31ms
+2026-12-18 01:21:41 web-03 nginx[2051]: GET /api/items/624 200 23ms
+2026-12-18 01:21:44 web-03 nginx[2019]: GET /static/app.js/757 200 8ms
+2026-12-18 01:21:46 web-03 nginx[2072]: GET /api/orders/584 200 66ms
+2026-12-18 01:21:49 web-03 nginx[2055]: GET /health/358 200 3ms
+2026-12-18 01:21:52 web-03 nginx[2005]: GET /health/622 200 9ms
+2026-12-18 01:21:53 web-03 CRON[4038]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:21:55 web-03 nginx[2099]: GET /login/768 200 14ms
+2026-12-18 01:21:59 web-03 nginx[2095]: GET /health/849 200 31ms
+2026-12-18 01:22:00 web-03 nginx[2044]: GET /static/app.js/454 200 46ms
+2026-12-18 01:22:04 web-03 nginx[2065]: GET /api/items/693 200 29ms
+2026-12-18 01:22:06 web-03 nginx[2062]: GET /api/orders/45 200 74ms
+2026-12-18 01:22:08 web-03 nginx[2099]: GET /api/orders/557 200 36ms
+2026-12-18 01:22:09 web-03 nginx[2021]: GET /login/356 200 55ms
+2026-12-18 01:22:12 web-03 nginx[2017]: GET /api/orders/703 200 65ms
+2026-12-18 01:22:14 web-03 nginx[2090]: GET /api/orders/7 200 68ms
+2026-12-18 01:22:16 web-03 nginx[2082]: GET /login/715 200 41ms
+2026-12-18 01:22:18 web-03 nginx[2075]: GET /health/247 200 45ms
+2026-12-18 01:22:19 web-03 nginx[2070]: GET /static/app.js/779 200 24ms
+2026-12-18 01:22:21 web-03 nginx[2076]: GET /static/app.js/860 200 54ms
+2026-12-18 01:22:22 web-03 sshd[3706]: Accepted publickey for deploy from 10.0.4.4 port 51812
+2026-12-18 01:22:23 web-03 nginx[2007]: GET /login/312 200 28ms
+2026-12-18 01:22:26 web-03 nginx[2057]: GET /api/items/166 200 44ms
+2026-12-18 01:22:29 web-03 nginx[2037]: GET /api/orders/571 200 12ms
+2026-12-18 01:22:33 web-03 nginx[2096]: GET /static/app.js/86 200 45ms
+2026-12-18 01:22:36 web-03 CRON[4111]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:22:40 web-03 nginx[2062]: GET /api/orders/803 200 72ms
+2026-12-18 01:22:43 web-03 nginx[2011]: GET /login/643 200 35ms
+2026-12-18 01:22:44 web-03 nginx[2017]: GET /api/items/26 200 53ms
+2026-12-18 01:22:47 web-03 sshd[3376]: Accepted publickey for deploy from 10.0.2.247 port 57217
+2026-12-18 01:22:49 web-03 sshd[3104]: Accepted publickey for deploy from 10.0.4.191 port 50704
+2026-12-18 01:22:52 web-03 nginx[2040]: GET /api/orders/378 200 20ms
+2026-12-18 01:22:55 web-03 nginx[2032]: GET /api/orders/60 200 8ms
+2026-12-18 01:22:59 web-03 nginx[2006]: GET /api/orders/507 200 57ms
+2026-12-18 01:23:01 web-03 nginx[2038]: GET /health/596 200 13ms
+2026-12-18 01:23:03 web-03 nginx[2020]: GET /api/orders/454 200 54ms
+2026-12-18 01:23:04 web-03 nginx[2056]: GET /static/app.js/196 200 30ms
+2026-12-18 01:23:05 web-03 nginx[2004]: GET /health/876 200 68ms
+2026-12-18 01:23:08 web-03 nginx[2009]: GET /api/items/527 200 56ms
+2026-12-18 01:23:09 web-03 sshd[3449]: Accepted publickey for deploy from 10.0.0.171 port 45776
+2026-12-18 01:23:11 web-03 CRON[4387]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:23:15 web-03 nginx[2072]: GET /login/582 200 28ms
+2026-12-18 01:23:18 web-03 nginx[2066]: GET /static/app.js/439 200 71ms
+2026-12-18 01:23:20 web-03 CRON[4997]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:23:21 web-03 nginx[2007]: GET /login/624 200 41ms
+2026-12-18 01:23:25 web-03 nginx[2047]: GET /static/app.js/673 200 20ms
+2026-12-18 01:23:28 web-03 nginx[2067]: GET /api/items/869 200 27ms
+2026-12-18 01:23:32 web-03 nginx[2088]: GET /api/items/151 200 77ms
+2026-12-18 01:23:36 web-03 nginx[2046]: GET /health/247 200 75ms
+2026-12-18 01:23:39 web-03 nginx[2014]: GET /api/orders/185 200 28ms
+2026-12-18 01:23:40 web-03 nginx[2028]: GET /login/666 200 15ms
+2026-12-18 01:23:43 web-03 nginx[2090]: GET /static/app.js/233 200 73ms
+2026-12-18 01:23:44 web-03 nginx[2094]: GET /health/932 200 78ms
+2026-12-18 01:23:48 web-03 nginx[2086]: GET /api/items/820 200 59ms
+2026-12-18 01:23:49 web-03 nginx[2080]: GET /health/105 200 61ms
+2026-12-18 01:23:53 web-03 sshd[3557]: Accepted publickey for deploy from 10.0.2.248 port 46279
+2026-12-18 01:23:54 web-03 nginx[2017]: GET /login/795 200 10ms
+2026-12-18 01:23:55 web-03 nginx[2047]: GET /api/items/16 200 79ms
+2026-12-18 01:23:59 web-03 CRON[4307]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:24:01 web-03 nginx[2054]: GET /api/items/637 200 28ms
+2026-12-18 01:24:04 web-03 nginx[2021]: GET /login/764 200 46ms
+2026-12-18 01:24:05 web-03 sshd[3845]: Accepted publickey for deploy from 10.0.4.32 port 47841
+2026-12-18 01:24:08 web-03 nginx[2092]: GET /static/app.js/45 200 80ms
+2026-12-18 01:24:11 web-03 nginx[2070]: GET /login/823 200 80ms
+2026-12-18 01:24:13 web-03 nginx[2032]: GET /login/198 200 60ms
+2026-12-18 01:24:17 web-03 nginx[2014]: GET /api/items/500 200 17ms
+2026-12-18 01:24:20 web-03 nginx[2023]: GET /api/orders/568 200 40ms
+2026-12-18 01:24:24 web-03 sshd[3856]: Accepted publickey for deploy from 10.0.2.151 port 48200
+2026-12-18 01:24:27 web-03 nginx[2056]: GET /api/items/26 200 46ms
+2026-12-18 01:24:31 web-03 CRON[4513]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:24:32 web-03 nginx[2004]: GET /api/items/187 200 79ms
+2026-12-18 01:24:36 web-03 nginx[2020]: GET /static/app.js/403 200 32ms
+2026-12-18 01:24:37 web-03 sshd[3369]: Accepted publickey for deploy from 10.0.5.136 port 47088
+2026-12-18 01:24:39 web-03 nginx[2075]: GET /health/45 200 30ms
+2026-12-18 01:24:42 web-03 nginx[2093]: GET /static/app.js/340 200 76ms
+2026-12-18 01:24:45 web-03 nginx[2040]: GET /api/items/344 200 77ms
+2026-12-18 01:24:47 web-03 nginx[2002]: GET /api/orders/471 200 80ms
+2026-12-18 01:24:49 web-03 nginx[2093]: GET /api/orders/280 200 52ms
+2026-12-18 01:24:52 web-03 nginx[2045]: GET /health/588 200 70ms
+2026-12-18 01:24:54 web-03 nginx[2089]: GET /api/items/938 200 74ms
+2026-12-18 01:24:55 web-03 CRON[4893]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:24:59 web-03 nginx[2081]: GET /health/650 200 15ms
+2026-12-18 01:25:02 web-03 nginx[2030]: GET /api/orders/698 200 12ms
+2026-12-18 01:25:05 web-03 nginx[2094]: GET /login/522 200 34ms
+2026-12-18 01:25:09 web-03 nginx[2042]: GET /api/items/722 200 46ms
+2026-12-18 01:25:13 web-03 nginx[2064]: GET /login/916 200 34ms
+2026-12-18 01:25:16 web-03 sshd[3154]: Accepted publickey for deploy from 10.0.2.53 port 40236
+2026-12-18 01:25:20 web-03 sshd[3414]: Accepted publickey for deploy from 10.0.7.102 port 58636
+2026-12-18 01:25:22 web-03 nginx[2075]: GET /api/items/148 200 41ms
+2026-12-18 01:25:25 web-03 nginx[2093]: GET /health/565 200 46ms
+2026-12-18 01:25:27 web-03 nginx[2074]: GET /api/items/599 200 25ms
+2026-12-18 01:25:30 web-03 nginx[2059]: GET /login/994 200 57ms
+2026-12-18 01:25:31 web-03 nginx[2062]: GET /login/921 200 25ms
+2026-12-18 01:25:34 web-03 nginx[2069]: GET /api/items/777 200 24ms
+2026-12-18 01:25:36 web-03 nginx[2090]: GET /api/items/224 200 9ms
+2026-12-18 01:25:38 web-03 nginx[2077]: GET /login/885 200 67ms
+2026-12-18 01:25:40 web-03 nginx[2030]: GET /api/items/987 200 19ms
+2026-12-18 01:25:41 web-03 nginx[2009]: GET /health/350 200 20ms
+2026-12-18 01:25:44 web-03 monitor: Disk /var usage 92% over threshold 90%
+2026-12-18 01:25:45 web-03 nginx[2081]: GET /login/946 200 6ms
+2026-12-18 01:25:48 web-03 nginx[2095]: GET /api/items/665 200 65ms
+2026-12-18 01:25:51 web-03 nginx[2022]: GET /api/items/885 200 56ms
+2026-12-18 01:25:52 web-03 nginx[2080]: GET /health/343 200 66ms
+2026-12-18 01:25:56 web-03 CRON[4263]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:25:57 web-03 CRON[4026]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:26:00 web-03 CRON[4057]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:26:03 web-03 nginx[2020]: GET /api/items/20 200 22ms
+2026-12-18 01:26:04 web-03 nginx[2045]: GET /login/434 200 47ms
+2026-12-18 01:26:06 web-03 nginx[2084]: GET /health/589 200 45ms
+2026-12-18 01:26:09 web-03 nginx[2091]: GET /static/app.js/782 200 7ms
+2026-12-18 01:26:12 web-03 nginx[2083]: GET /health/724 200 61ms
+2026-12-18 01:26:15 web-03 nginx[2066]: GET /health/964 200 38ms
+2026-12-18 01:26:16 web-03 nginx[2071]: GET /static/app.js/103 200 49ms
+2026-12-18 01:26:18 web-03 nginx[2051]: GET /api/items/960 200 6ms
+2026-12-18 01:26:19 web-03 nginx[2007]: GET /health/514 200 29ms
+2026-12-18 01:26:21 web-03 nginx[2033]: GET /health/375 200 22ms
+2026-12-18 01:26:23 web-03 CRON[4541]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:26:25 web-03 nginx[2056]: GET /static/app.js/219 200 47ms
+2026-12-18 01:26:29 web-03 CRON[4471]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:26:30 web-03 nginx[2013]: GET /api/items/68 200 54ms
+2026-12-18 01:26:33 web-03 nginx[2007]: GET /api/orders/578 200 51ms
+2026-12-18 01:26:37 web-03 nginx[2084]: GET /api/orders/32 200 35ms
+2026-12-18 01:26:41 web-03 nginx[2030]: GET /api/orders/363 200 29ms
+2026-12-18 01:26:45 web-03 nginx[2082]: GET /login/306 200 66ms
+2026-12-18 01:26:47 web-03 nginx[2061]: GET /login/978 200 20ms
+2026-12-18 01:26:50 web-03 sshd[3090]: Accepted publickey for deploy from 10.0.5.2 port 55910
+2026-12-18 01:26:52 web-03 sshd[3165]: Accepted publickey for deploy from 10.0.5.175 port 59996
+2026-12-18 01:26:56 web-03 nginx[2027]: GET /health/54 200 29ms
+2026-12-18 01:26:59 web-03 sshd[3047]: Accepted publickey for deploy from 10.0.7.47 port 54247
+2026-12-18 01:27:02 web-03 sshd[3701]: Accepted publickey for deploy from 10.0.0.207 port 43655
+2026-12-18 01:27:03 web-03 nginx[2017]: GET /login/155 200 67ms
+2026-12-18 01:27:04 web-03 nginx[2096]: GET /api/orders/476 200 53ms
+2026-12-18 01:27:07 web-03 nginx[2082]: GET /static/app.js/904 200 45ms
+2026-12-18 01:27:08 web-03 CRON[4599]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:27:09 web-03 nginx[2004]: GET /api/orders/517 200 79ms
+2026-12-18 01:27:13 web-03 nginx[2089]: GET /api/items/746 200 5ms
+2026-12-18 01:27:16 web-03 nginx[2008]: GET /api/items/124 200 65ms
+2026-12-18 01:27:20 web-03 CRON[4002]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:27:22 web-03 nginx[2081]: GET /health/513 200 17ms
+2026-12-18 01:27:26 web-03 nginx[2009]: GET /login/994 200 30ms
+2026-12-18 01:27:28 web-03 sshd[3748]: Accepted publickey for deploy from 10.0.1.70 port 45807
+2026-12-18 01:27:31 web-03 nginx[2008]: GET /api/items/202 200 68ms
+2026-12-18 01:27:34 web-03 nginx[2034]: GET /api/items/334 200 8ms
+2026-12-18 01:27:37 web-03 nginx[2070]: GET /login/707 200 55ms
+2026-12-18 01:27:40 web-03 CRON[4408]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:27:44 web-03 nginx[2049]: GET /api/orders/397 200 52ms
+2026-12-18 01:27:46 web-03 sshd[3919]: Accepted publickey for deploy from 10.0.0.62 port 59917
+2026-12-18 01:27:49 web-03 nginx[2088]: GET /health/748 200 51ms
+2026-12-18 01:27:51 web-03 CRON[4679]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:27:52 web-03 nginx[2091]: GET /api/items/416 200 74ms
+2026-12-18 01:27:56 web-03 nginx[2070]: GET /login/467 200 76ms
+2026-12-18 01:28:00 web-03 monitor: Disk /var usage 92% over threshold 90%
+2026-12-18 01:28:04 web-03 nginx[2030]: GET /static/app.js/364 200 11ms
+2026-12-18 01:28:07 web-03 nginx[2078]: GET /login/74 200 72ms
+2026-12-18 01:28:10 web-03 nginx[2033]: GET /static/app.js/879 200 47ms
+2026-12-18 01:28:14 web-03 nginx[2073]: GET /api/orders/146 200 11ms
+2026-12-18 01:28:17 web-03 CRON[4536]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:28:19 web-03 nginx[2046]: GET /api/orders/690 200 25ms
+2026-12-18 01:28:23 web-03 nginx[2022]: GET /api/items/330 200 51ms
+2026-12-18 01:28:27 web-03 nginx[2015]: GET /static/app.js/158 200 35ms
+2026-12-18 01:28:30 web-03 nginx[2045]: GET /health/534 200 41ms
+2026-12-18 01:28:31 web-03 nginx[2035]: GET /static/app.js/298 200 60ms
+2026-12-18 01:28:35 web-03 nginx[2081]: GET /static/app.js/749 200 25ms
+2026-12-18 01:28:37 web-03 nginx[2000]: GET /api/orders/376 200 65ms
+2026-12-18 01:28:39 web-03 nginx[2079]: GET /login/536 200 46ms
+2026-12-18 01:28:42 web-03 sshd[3018]: Accepted publickey for deploy from 10.0.8.52 port 40026
+2026-12-18 01:28:43 web-03 nginx[2075]: GET /api/orders/314 200 72ms
+2026-12-18 01:28:46 web-03 nginx[2032]: GET /api/orders/272 200 59ms
+2026-12-18 01:28:50 web-03 nginx[2011]: GET /api/orders/132 200 57ms
+2026-12-18 01:28:53 web-03 CRON[4632]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:28:54 web-03 nginx[2091]: GET /static/app.js/385 200 49ms
+2026-12-18 01:28:57 web-03 nginx[2052]: GET /static/app.js/664 200 80ms
+2026-12-18 01:29:00 web-03 sshd[3244]: Accepted publickey for deploy from 10.0.6.218 port 58962
+2026-12-18 01:29:02 web-03 nginx[2091]: GET /health/382 200 11ms
+2026-12-18 01:29:05 web-03 nginx[2009]: GET /api/items/775 200 60ms
+2026-12-18 01:29:09 web-03 nginx[2063]: GET /api/items/111 200 78ms
+2026-12-18 01:29:13 web-03 nginx[2089]: GET /static/app.js/425 200 63ms
+2026-12-18 01:29:14 web-03 nginx[2056]: GET /static/app.js/504 200 20ms
+2026-12-18 01:29:15 web-03 nginx[2085]: GET /api/orders/759 200 28ms
+2026-12-18 01:29:16 web-03 nginx[2087]: worker process 2037 exited on signal 9
+2026-12-18 01:29:20 web-03 nginx[2098]: GET /static/app.js/121 200 14ms
+2026-12-18 01:29:21 web-03 nginx[2073]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:29:23 web-03 nginx[2072]: GET /static/app.js/57 200 28ms
+2026-12-18 01:29:27 web-03 nginx[2007]: GET /health/708 200 56ms
+2026-12-18 01:29:29 web-03 sshd[3416]: Accepted publickey for deploy from 10.0.0.224 port 44768
+2026-12-18 01:29:31 web-03 monitor: Disk /var usage 99% over threshold 90%
+2026-12-18 01:29:33 web-03 CRON[4551]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:29:36 web-03 nginx[2011]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/50
+2026-12-18 01:29:39 web-03 nginx[2071]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/60
+2026-12-18 01:29:42 web-03 nginx[2038]: GET /api/orders/888 200 51ms
+2026-12-18 01:29:45 web-03 sshd[3312]: Accepted publickey for deploy from 10.0.3.34 port 41707
+2026-12-18 01:29:48 web-03 nginx[2059]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/94
+2026-12-18 01:29:50 web-03 nginx[2046]: GET /login/206 200 61ms
+2026-12-18 01:29:51 web-03 CRON[4746]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:29:52 web-03 monitor: Disk /var usage 98% over threshold 90%
+2026-12-18 01:29:55 web-03 CRON[4036]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:29:59 web-03 nginx[2037]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:30:03 web-03 sshd[3415]: Accepted publickey for deploy from 10.0.7.53 port 46658
+2026-12-18 01:30:07 web-03 nginx[2081]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:30:08 web-03 nginx[2076]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:30:10 web-03 nginx[2063]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/38
+2026-12-18 01:30:12 web-03 sshd[3149]: Accepted publickey for deploy from 10.0.3.133 port 43305
+2026-12-18 01:30:14 web-03 nginx[2100]: GET /api/items/974 200 9ms
+2026-12-18 01:30:17 web-03 nginx[2090]: worker process 2056 exited on signal 9
+2026-12-18 01:30:19 web-03 nginx[2007]: GET /api/orders/43 200 23ms
+2026-12-18 01:30:22 web-03 sshd[3776]: Accepted publickey for deploy from 10.0.3.224 port 59072
+2026-12-18 01:30:24 web-03 nginx[2039]: GET /login/333 200 73ms
+2026-12-18 01:30:26 web-03 sshd[3968]: Accepted publickey for deploy from 10.0.3.101 port 41079
+2026-12-18 01:30:28 web-03 monitor: Disk /var usage 100% over threshold 90%
+2026-12-18 01:30:29 web-03 nginx[2025]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:30:33 web-03 nginx[2042]: GET /static/app.js/118 200 7ms
+2026-12-18 01:30:34 web-03 sshd[3673]: Accepted publickey for deploy from 10.0.3.168 port 57180
+2026-12-18 01:30:37 web-03 nginx[2062]: GET /login/19 200 66ms
+2026-12-18 01:30:38 web-03 sshd[3205]: Accepted publickey for deploy from 10.0.7.72 port 49927
+2026-12-18 01:30:39 web-03 nginx[2025]: GET /api/orders/482 200 37ms
+2026-12-18 01:30:41 web-03 nginx[2074]: GET /login/34 200 77ms
+2026-12-18 01:30:42 web-03 nginx[2044]: GET /api/orders/968 200 22ms
+2026-12-18 01:30:43 web-03 nginx[2022]: GET /login/359 200 60ms
+2026-12-18 01:30:46 web-03 nginx[2095]: GET /login/184 200 17ms
+2026-12-18 01:30:49 web-03 nginx[2008]: GET /health/466 200 15ms
+2026-12-18 01:30:50 web-03 nginx[2100]: GET /api/orders/610 200 53ms
+2026-12-18 01:30:51 web-03 nginx[2005]: GET /health/594 200 15ms
+2026-12-18 01:30:53 web-03 nginx[2053]: worker process 2073 exited on signal 9
+2026-12-18 01:30:54 web-03 sshd[3383]: Accepted publickey for deploy from 10.0.2.93 port 45560
+2026-12-18 01:30:55 web-03 nginx[2042]: GET /api/items/863 200 64ms
+2026-12-18 01:30:58 web-03 monitor: Disk /var usage 95% over threshold 90%
+2026-12-18 01:31:00 web-03 nginx[2014]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/29
+2026-12-18 01:31:01 web-03 nginx[2041]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:31:02 web-03 nginx[2064]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/42
+2026-12-18 01:31:05 web-03 CRON[4413]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:31:07 web-03 nginx[2030]: GET /health/514 200 33ms
+2026-12-18 01:31:08 web-03 sshd[3108]: Accepted publickey for deploy from 10.0.0.126 port 58691
+2026-12-18 01:31:10 web-03 nginx[2011]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:31:11 web-03 sshd[3434]: Accepted publickey for deploy from 10.0.6.160 port 56977
+2026-12-18 01:31:12 web-03 nginx[2010]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:31:13 web-03 nginx[2031]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/19
+2026-12-18 01:31:14 web-03 CRON[4220]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:31:16 web-03 nginx[2038]: GET /login/87 200 62ms
+2026-12-18 01:31:18 web-03 nginx[2001]: GET /login/963 200 55ms
+2026-12-18 01:31:19 web-03 nginx[2011]: GET /api/orders/152 200 68ms
+2026-12-18 01:31:21 web-03 nginx[2044]: GET /api/orders/209 200 28ms
+2026-12-18 01:31:24 web-03 CRON[4725]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:31:25 web-03 CRON[4810]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:31:26 web-03 sshd[3509]: Accepted publickey for deploy from 10.0.8.200 port 50813
+2026-12-18 01:31:27 web-03 CRON[4203]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:31:28 web-03 sshd[3866]: Accepted publickey for deploy from 10.0.5.202 port 53479
+2026-12-18 01:31:31 web-03 nginx[2074]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/30
+2026-12-18 01:31:35 web-03 nginx[2017]: GET /login/849 200 41ms
+2026-12-18 01:31:39 web-03 CRON[4852]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:31:41 web-03 nginx[2055]: GET /static/app.js/845 200 68ms
+2026-12-18 01:31:42 web-03 nginx[2008]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:31:46 web-03 nginx[2071]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/40
+2026-12-18 01:31:47 web-03 nginx[2050]: GET /static/app.js/813 200 46ms
+2026-12-18 01:31:51 web-03 sshd[3970]: Accepted publickey for deploy from 10.0.1.59 port 51127
+2026-12-18 01:31:55 web-03 nginx[2039]: GET /api/items/308 200 65ms
+2026-12-18 01:31:56 web-03 nginx[2060]: GET /static/app.js/421 200 80ms
+2026-12-18 01:31:58 web-03 nginx[2042]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:32:02 web-03 nginx[2059]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:32:03 web-03 nginx[2034]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/33
+2026-12-18 01:32:05 web-03 nginx[2015]: worker process 2027 exited on signal 9
+2026-12-18 01:32:06 web-03 nginx[2048]: GET /api/orders/400 200 37ms
+2026-12-18 01:32:08 web-03 monitor: Disk /var usage 97% over threshold 90%
+2026-12-18 01:32:11 web-03 nginx[2078]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/60
+2026-12-18 01:32:13 web-03 nginx[2020]: GET /static/app.js/540 200 4ms
+2026-12-18 01:32:15 web-03 nginx[2013]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/41
+2026-12-18 01:32:18 web-03 nginx[2094]: GET /login/693 200 15ms
+2026-12-18 01:32:22 web-03 CRON[4138]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:32:25 web-03 CRON[4682]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:32:28 web-03 nginx[2056]: worker process 2034 exited on signal 9
+2026-12-18 01:32:31 web-03 CRON[4312]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:32:35 web-03 nginx[2066]: GET /api/items/929 200 66ms
+2026-12-18 01:32:36 web-03 nginx[2007]: GET /api/items/571 200 51ms
+2026-12-18 01:32:38 web-03 nginx[2093]: GET /health/768 200 61ms
+2026-12-18 01:32:41 web-03 nginx[2061]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:32:44 web-03 CRON[4147]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:32:45 web-03 nginx[2050]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/32
+2026-12-18 01:32:47 web-03 nginx[2037]: GET /health/27 200 56ms
+2026-12-18 01:32:51 web-03 nginx[2083]: GET /api/items/825 200 51ms
+2026-12-18 01:32:54 web-03 nginx[2088]: GET /login/332 200 23ms
+2026-12-18 01:32:58 web-03 sshd[3845]: Accepted publickey for deploy from 10.0.0.204 port 57445
+2026-12-18 01:33:00 web-03 monitor: Disk /var usage 96% over threshold 90%
+2026-12-18 01:33:01 web-03 nginx[2020]: GET /login/757 200 69ms
+2026-12-18 01:33:04 web-03 nginx[2006]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/85
+2026-12-18 01:33:07 web-03 CRON[4985]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:33:10 web-03 nginx[2039]: GET /static/app.js/203 200 44ms
+2026-12-18 01:33:14 web-03 CRON[4111]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:33:17 web-03 nginx[2050]: GET /login/395 200 63ms
+2026-12-18 01:33:19 web-03 nginx[2079]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/67
+2026-12-18 01:33:22 web-03 nginx[2005]: GET /api/orders/286 200 71ms
+2026-12-18 01:33:26 web-03 nginx[2096]: GET /api/items/282 200 53ms
+2026-12-18 01:33:30 web-03 monitor: Disk /var usage 99% over threshold 90%
+2026-12-18 01:33:31 web-03 sshd[3265]: Accepted publickey for deploy from 10.0.7.198 port 40384
+2026-12-18 01:33:34 web-03 nginx[2045]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/87
+2026-12-18 01:33:36 web-03 nginx[2008]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:33:40 web-03 nginx[2091]: GET /api/items/953 200 42ms
+2026-12-18 01:33:42 web-03 nginx[2092]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:33:46 web-03 nginx[2095]: GET /login/410 200 53ms
+2026-12-18 01:33:49 web-03 nginx[2044]: GET /api/orders/730 200 21ms
+2026-12-18 01:33:53 web-03 nginx[2085]: GET /login/137 200 30ms
+2026-12-18 01:33:54 web-03 monitor: Disk /var usage 98% over threshold 90%
+2026-12-18 01:33:55 web-03 nginx[2073]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:33:59 web-03 nginx[2027]: GET /health/747 200 38ms
+2026-12-18 01:34:01 web-03 nginx[2019]: GET /api/orders/688 200 33ms
+2026-12-18 01:34:04 web-03 nginx[2004]: GET /static/app.js/900 200 39ms
+2026-12-18 01:34:08 web-03 nginx[2078]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:34:11 web-03 nginx[2077]: GET /api/orders/926 200 31ms
+2026-12-18 01:34:14 web-03 monitor: Disk /var usage 100% over threshold 90%
+2026-12-18 01:34:15 web-03 nginx[2046]: GET /api/items/717 200 69ms
+2026-12-18 01:34:18 web-03 nginx[2027]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/10
+2026-12-18 01:34:20 web-03 nginx[2057]: GET /login/516 200 10ms
+2026-12-18 01:34:21 web-03 CRON[4040]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:34:25 web-03 nginx[2014]: GET /static/app.js/230 200 40ms
+2026-12-18 01:34:28 web-03 nginx[2042]: GET /health/583 200 32ms
+2026-12-18 01:34:30 web-03 nginx[2036]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:34:32 web-03 nginx[2003]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/74
+2026-12-18 01:34:33 web-03 nginx[2080]: worker process 2035 exited on signal 9
+2026-12-18 01:34:34 web-03 nginx[2051]: GET /static/app.js/525 200 78ms
+2026-12-18 01:34:35 web-03 nginx[2047]: worker process 2068 exited on signal 9
+2026-12-18 01:34:38 web-03 monitor: Disk /var usage 95% over threshold 90%
+2026-12-18 01:34:40 web-03 nginx[2055]: GET /static/app.js/993 200 61ms
+2026-12-18 01:34:42 web-03 nginx[2014]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:34:44 web-03 nginx[2009]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:34:46 web-03 nginx[2090]: GET /api/orders/792 200 36ms
+2026-12-18 01:34:49 web-03 nginx[2095]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:34:51 web-03 nginx[2053]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/11
+2026-12-18 01:34:53 web-03 nginx[2072]: GET /login/364 200 42ms
+2026-12-18 01:34:55 web-03 nginx[2088]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/55
+2026-12-18 01:34:59 web-03 sshd[3791]: Accepted publickey for deploy from 10.0.1.88 port 43496
+2026-12-18 01:35:02 web-03 sshd[3796]: Accepted publickey for deploy from 10.0.7.125 port 42711
+2026-12-18 01:35:05 web-03 CRON[4487]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:35:07 web-03 sshd[3870]: Accepted publickey for deploy from 10.0.1.136 port 58462
+2026-12-18 01:35:11 web-03 nginx[2026]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/55
+2026-12-18 01:35:13 web-03 nginx[2090]: GET /login/969 200 69ms
+2026-12-18 01:35:17 web-03 nginx[2020]: GET /static/app.js/138 200 20ms
+2026-12-18 01:35:19 web-03 nginx[2093]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/84
+2026-12-18 01:35:20 web-03 nginx[2059]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:35:21 web-03 sshd[3879]: Accepted publickey for deploy from 10.0.5.87 port 58336
+2026-12-18 01:35:25 web-03 sshd[3787]: Accepted publickey for deploy from 10.0.3.2 port 47976
+2026-12-18 01:35:28 web-03 nginx[2048]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:35:30 web-03 nginx[2025]: GET /static/app.js/468 200 76ms
+2026-12-18 01:35:34 web-03 nginx[2097]: GET /api/items/584 200 9ms
+2026-12-18 01:35:36 web-03 sshd[3409]: Accepted publickey for deploy from 10.0.3.184 port 55386
+2026-12-18 01:35:40 web-03 nginx[2077]: GET /api/orders/122 200 66ms
+2026-12-18 01:35:41 web-03 nginx[2089]: GET /api/orders/820 200 32ms
+2026-12-18 01:35:43 web-03 nginx[2081]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:35:45 web-03 nginx[2000]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/14
+2026-12-18 01:35:47 web-03 nginx[2028]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:35:51 web-03 CRON[4269]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:35:55 web-03 nginx[2002]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:35:56 web-03 nginx[2023]: GET /api/orders/827 200 70ms
+2026-12-18 01:35:59 web-03 nginx[2013]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/75
+2026-12-18 01:36:00 web-03 CRON[4073]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:36:01 web-03 sshd[3514]: Accepted publickey for deploy from 10.0.8.159 port 59482
+2026-12-18 01:36:02 web-03 nginx[2090]: GET /api/items/678 200 72ms
+2026-12-18 01:36:06 web-03 nginx[2050]: GET /api/items/574 200 29ms
+2026-12-18 01:36:10 web-03 nginx[2026]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:36:11 web-03 nginx[2078]: GET /api/items/560 200 69ms
+2026-12-18 01:36:12 web-03 monitor: Disk /var usage 95% over threshold 90%
+2026-12-18 01:36:13 web-03 nginx[2011]: GET /login/281 200 41ms
+2026-12-18 01:36:16 web-03 monitor: Disk /var usage 96% over threshold 90%
+2026-12-18 01:36:19 web-03 nginx[2098]: GET /api/orders/8 200 13ms
+2026-12-18 01:36:20 web-03 nginx[2087]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:36:24 web-03 nginx[2052]: GET /health/589 200 29ms
+2026-12-18 01:36:25 web-03 CRON[4934]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:36:26 web-03 nginx[2091]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:36:30 web-03 sshd[3820]: Accepted publickey for deploy from 10.0.0.47 port 49613
+2026-12-18 01:36:32 web-03 nginx[2032]: GET /login/867 200 47ms
+2026-12-18 01:36:36 web-03 nginx[2012]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/30
+2026-12-18 01:36:40 web-03 nginx[2097]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/89
+2026-12-18 01:36:42 web-03 nginx[2001]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:36:45 web-03 monitor: Disk /var usage 97% over threshold 90%
+2026-12-18 01:36:47 web-03 nginx[2043]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:36:50 web-03 nginx[2054]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/90
+2026-12-18 01:36:51 web-03 monitor: Disk /var usage 98% over threshold 90%
+2026-12-18 01:36:52 web-03 nginx[2083]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:36:56 web-03 CRON[4953]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:36:57 web-03 CRON[4663]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:37:00 web-03 nginx[2096]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/11
+2026-12-18 01:37:01 web-03 nginx[2022]: GET /health/449 200 24ms
+2026-12-18 01:37:04 web-03 nginx[2096]: GET /static/app.js/255 200 46ms
+2026-12-18 01:37:05 web-03 nginx[2011]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:37:07 web-03 nginx[2083]: GET /api/items/613 200 11ms
+2026-12-18 01:37:10 web-03 nginx[2009]: GET /api/items/748 200 11ms
+2026-12-18 01:37:11 web-03 nginx[2046]: GET /api/items/146 200 74ms
+2026-12-18 01:37:15 web-03 nginx[2082]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/75
+2026-12-18 01:37:19 web-03 CRON[4182]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:37:22 web-03 sshd[3310]: Accepted publickey for deploy from 10.0.6.105 port 45676
+2026-12-18 01:37:23 web-03 nginx[2058]: GET /login/331 200 29ms
+2026-12-18 01:37:25 web-03 nginx[2013]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/36
+2026-12-18 01:37:28 web-03 nginx[2079]: GET /api/items/866 200 27ms
+2026-12-18 01:37:29 web-03 nginx[2020]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/94
+2026-12-18 01:37:31 web-03 nginx[2005]: GET /api/orders/493 200 15ms
+2026-12-18 01:37:32 web-03 sshd[3392]: Accepted publickey for deploy from 10.0.4.167 port 42914
+2026-12-18 01:37:34 web-03 nginx[2007]: GET /api/items/303 200 4ms
+2026-12-18 01:37:36 web-03 nginx[2045]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:37:39 web-03 nginx[2047]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:37:40 web-03 nginx[2031]: GET /api/orders/293 200 51ms
+2026-12-18 01:37:41 web-03 CRON[4229]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:37:43 web-03 nginx[2097]: GET /static/app.js/874 200 49ms
+2026-12-18 01:37:47 web-03 nginx[2033]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:37:51 web-03 nginx[2047]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/40
+2026-12-18 01:37:55 web-03 nginx[2062]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:37:59 web-03 nginx[2011]: GET /static/app.js/121 200 65ms
+2026-12-18 01:38:01 web-03 nginx[2029]: GET /static/app.js/451 200 10ms
+2026-12-18 01:38:02 web-03 nginx[2034]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/56
+2026-12-18 01:38:05 web-03 nginx[2071]: GET /api/items/74 200 68ms
+2026-12-18 01:38:07 web-03 nginx[2072]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/88
+2026-12-18 01:38:11 web-03 nginx[2067]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:38:14 web-03 nginx[2027]: GET /api/items/86 200 64ms
+2026-12-18 01:38:18 web-03 nginx[2100]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:38:21 web-03 sshd[3100]: Accepted publickey for deploy from 10.0.3.72 port 51836
+2026-12-18 01:38:25 web-03 nginx[2061]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:38:26 web-03 nginx[2082]: GET /static/app.js/704 200 7ms
+2026-12-18 01:38:28 web-03 nginx[2098]: GET /static/app.js/681 200 80ms
+2026-12-18 01:38:31 web-03 nginx[2018]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/59
+2026-12-18 01:38:34 web-03 nginx[2084]: GET /api/orders/717 200 32ms
+2026-12-18 01:38:38 web-03 nginx[2092]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/20
+2026-12-18 01:38:39 web-03 nginx[2036]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:38:42 web-03 sshd[3766]: Accepted publickey for deploy from 10.0.5.150 port 46532
+2026-12-18 01:38:46 web-03 CRON[4025]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:38:47 web-03 nginx[2046]: GET /static/app.js/239 200 11ms
+2026-12-18 01:38:51 web-03 nginx[2086]: GET /api/orders/637 200 30ms
+2026-12-18 01:38:55 web-03 nginx[2025]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/49
+2026-12-18 01:38:58 web-03 nginx[2004]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:38:59 web-03 monitor: Disk /var usage 99% over threshold 90%
+2026-12-18 01:39:01 web-03 monitor: Disk /var usage 96% over threshold 90%
+2026-12-18 01:39:02 web-03 sshd[3158]: Accepted publickey for deploy from 10.0.9.208 port 48449
+2026-12-18 01:39:06 web-03 nginx[2071]: GET /health/729 200 52ms
+2026-12-18 01:39:08 web-03 nginx[2071]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/25
+2026-12-18 01:39:10 web-03 CRON[4932]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:39:12 web-03 nginx[2074]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:39:16 web-03 nginx[2021]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/20
+2026-12-18 01:39:19 web-03 nginx[2072]: GET /api/orders/881 200 22ms
+2026-12-18 01:39:22 web-03 CRON[4990]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:39:26 web-03 CRON[4097]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:39:27 web-03 nginx[2002]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:39:29 web-03 nginx[2017]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:39:32 web-03 nginx[2084]: GET /health/598 200 17ms
+2026-12-18 01:39:36 web-03 nginx[2084]: GET /health/601 200 50ms
+2026-12-18 01:39:38 web-03 sshd[3446]: Accepted publickey for deploy from 10.0.1.152 port 48301
+2026-12-18 01:39:40 web-03 nginx[2088]: GET /login/659 200 33ms
+2026-12-18 01:39:43 web-03 nginx[2086]: worker process 2009 exited on signal 9
+2026-12-18 01:39:44 web-03 nginx[2079]: GET /static/app.js/218 200 44ms
+2026-12-18 01:39:45 web-03 nginx[2056]: GET /static/app.js/349 200 26ms
+2026-12-18 01:39:48 web-03 nginx[2100]: GET /api/orders/441 200 14ms
+2026-12-18 01:39:50 web-03 CRON[4555]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:39:52 web-03 nginx[2095]: worker process 2029 exited on signal 9
+2026-12-18 01:39:55 web-03 monitor: Disk /var usage 98% over threshold 90%
+2026-12-18 01:39:58 web-03 nginx[2016]: GET /api/orders/656 200 30ms
+2026-12-18 01:39:59 web-03 sshd[3036]: Accepted publickey for deploy from 10.0.8.35 port 53308
+2026-12-18 01:40:00 web-03 nginx[2060]: GET /health/466 200 45ms
+2026-12-18 01:40:03 web-03 nginx[2044]: GET /static/app.js/323 200 25ms
+2026-12-18 01:40:04 web-03 sshd[3692]: Accepted publickey for deploy from 10.0.2.101 port 52114
+2026-12-18 01:40:07 web-03 nginx[2070]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:40:09 web-03 nginx[2047]: GET /login/665 200 35ms
+2026-12-18 01:40:10 web-03 nginx[2076]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:40:11 web-03 nginx[2076]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/78
+2026-12-18 01:40:14 web-03 nginx[2003]: GET /api/items/818 200 3ms
+2026-12-18 01:40:15 web-03 sshd[3712]: Accepted publickey for deploy from 10.0.3.2 port 45688
+2026-12-18 01:40:18 web-03 nginx[2091]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:40:19 web-03 nginx[2011]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:40:20 web-03 nginx[2066]: GET /login/328 200 40ms
+2026-12-18 01:40:24 web-03 nginx[2033]: worker process 2042 exited on signal 9
+2026-12-18 01:40:25 web-03 nginx[2033]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/30
+2026-12-18 01:40:26 web-03 nginx[2089]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:40:29 web-03 nginx[2043]: GET /health/504 200 21ms
+2026-12-18 01:40:30 web-03 nginx[2096]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/29
+2026-12-18 01:40:31 web-03 monitor: Disk /var usage 96% over threshold 90%
+2026-12-18 01:40:32 web-03 monitor: Disk /var usage 98% over threshold 90%
+2026-12-18 01:40:34 web-03 nginx[2024]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/67
+2026-12-18 01:40:36 web-03 nginx[2079]: GET /api/items/845 200 63ms
+2026-12-18 01:40:38 web-03 nginx[2001]: GET /api/orders/956 200 77ms
+2026-12-18 01:40:42 web-03 nginx[2030]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/43
+2026-12-18 01:40:45 web-03 nginx[2092]: GET /api/items/32 200 32ms
+2026-12-18 01:40:47 web-03 nginx[2065]: GET /login/217 200 61ms
+2026-12-18 01:40:49 web-03 nginx[2026]: GET /login/679 200 36ms
+2026-12-18 01:40:50 web-03 nginx[2028]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/69
+2026-12-18 01:40:53 web-03 sshd[3406]: Accepted publickey for deploy from 10.0.5.134 port 50039
+2026-12-18 01:40:56 web-03 nginx[2011]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:40:58 web-03 monitor: Disk /var usage 96% over threshold 90%
+2026-12-18 01:41:00 web-03 nginx[2059]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:41:03 web-03 monitor: Disk /var usage 100% over threshold 90%
+2026-12-18 01:41:06 web-03 nginx[2099]: GET /api/items/109 200 11ms
+2026-12-18 01:41:10 web-03 nginx[2061]: GET /api/items/259 200 68ms
+2026-12-18 01:41:13 web-03 nginx[2061]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/63
+2026-12-18 01:41:16 web-03 nginx[2079]: GET /api/items/108 200 61ms
+2026-12-18 01:41:19 web-03 nginx[2017]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:41:20 web-03 nginx[2038]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:41:23 web-03 sshd[3447]: Accepted publickey for deploy from 10.0.8.22 port 44745
+2026-12-18 01:41:24 web-03 monitor: Disk /var usage 100% over threshold 90%
+2026-12-18 01:41:25 web-03 CRON[4032]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:41:27 web-03 nginx[2067]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:41:31 web-03 monitor: Disk /var usage 96% over threshold 90%
+2026-12-18 01:41:35 web-03 nginx[2097]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/64
+2026-12-18 01:41:37 web-03 monitor: Disk /var usage 98% over threshold 90%
+2026-12-18 01:41:38 web-03 CRON[4093]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:41:42 web-03 nginx[2060]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:41:45 web-03 nginx[2097]: GET /static/app.js/403 200 28ms
+2026-12-18 01:41:47 web-03 nginx[2095]: GET /api/orders/938 200 65ms
+2026-12-18 01:41:50 web-03 nginx[2031]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/13
+2026-12-18 01:41:52 web-03 nginx[2078]: GET /login/321 200 25ms
+2026-12-18 01:41:55 web-03 nginx[2087]: GET /api/orders/676 200 56ms
+2026-12-18 01:41:56 web-03 nginx[2029]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/83
+2026-12-18 01:41:59 web-03 nginx[2077]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:42:02 web-03 CRON[4233]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:42:05 web-03 sshd[3972]: Accepted publickey for deploy from 10.0.5.78 port 52276
+2026-12-18 01:42:09 web-03 nginx[2048]: GET /login/113 200 32ms
+2026-12-18 01:42:13 web-03 nginx[2096]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:42:14 web-03 sshd[3910]: Accepted publickey for deploy from 10.0.2.194 port 44932
+2026-12-18 01:42:17 web-03 sshd[3516]: Accepted publickey for deploy from 10.0.5.98 port 54319
+2026-12-18 01:42:19 web-03 sshd[3245]: Accepted publickey for deploy from 10.0.8.183 port 51023
+2026-12-18 01:42:20 web-03 nginx[2044]: GET /api/orders/869 200 43ms
+2026-12-18 01:42:22 web-03 sshd[3877]: Accepted publickey for deploy from 10.0.8.168 port 41572
+2026-12-18 01:42:26 web-03 nginx[2043]: GET /static/app.js/802 200 62ms
+2026-12-18 01:42:28 web-03 nginx[2093]: GET /login/370 200 34ms
+2026-12-18 01:42:29 web-03 nginx[2041]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:42:30 web-03 nginx[2078]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/18
+2026-12-18 01:42:32 web-03 nginx[2059]: GET /static/app.js/319 200 64ms
+2026-12-18 01:42:35 web-03 CRON[4653]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:42:39 web-03 nginx[2040]: GET /login/752 200 42ms
+2026-12-18 01:42:42 web-03 nginx[2073]: GET /api/items/615 200 78ms
+2026-12-18 01:42:43 web-03 CRON[4495]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:42:44 web-03 nginx[2085]: GET /api/orders/213 200 29ms
+2026-12-18 01:42:47 web-03 monitor: Disk /var usage 100% over threshold 90%
+2026-12-18 01:42:48 web-03 nginx[2083]: GET /health/36 200 62ms
+2026-12-18 01:42:52 web-03 nginx[2003]: GET /api/orders/440 200 14ms
+2026-12-18 01:42:55 web-03 nginx[2065]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:42:56 web-03 nginx[2028]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/56
+2026-12-18 01:42:57 web-03 nginx[2053]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/35
+2026-12-18 01:43:00 web-03 monitor: Disk /var usage 99% over threshold 90%
+2026-12-18 01:43:02 web-03 nginx[2062]: GET /health/771 200 67ms
+2026-12-18 01:43:04 web-03 nginx[2077]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:43:05 web-03 nginx[2072]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:43:07 web-03 CRON[4517]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:43:09 web-03 nginx[2065]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:43:11 web-03 nginx[2019]: GET /static/app.js/823 200 6ms
+2026-12-18 01:43:14 web-03 nginx[2077]: worker process 2035 exited on signal 9
+2026-12-18 01:43:16 web-03 nginx[2065]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/90
+2026-12-18 01:43:17 web-03 nginx[2043]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:43:19 web-03 nginx[2066]: GET /api/orders/238 200 80ms
+2026-12-18 01:43:21 web-03 nginx[2074]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/24
+2026-12-18 01:43:23 web-03 nginx[2034]: GET /static/app.js/948 200 68ms
+2026-12-18 01:43:24 web-03 nginx[2056]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:43:28 web-03 sshd[3145]: Accepted publickey for deploy from 10.0.5.118 port 45622
+2026-12-18 01:43:31 web-03 nginx[2052]: GET /api/orders/204 200 32ms
+2026-12-18 01:43:35 web-03 nginx[2045]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/89
+2026-12-18 01:43:37 web-03 monitor: Disk /var usage 100% over threshold 90%
+2026-12-18 01:43:38 web-03 nginx[2018]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/34
+2026-12-18 01:43:41 web-03 nginx[2023]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/63
+2026-12-18 01:43:45 web-03 sshd[3484]: Accepted publickey for deploy from 10.0.4.121 port 56990
+2026-12-18 01:43:47 web-03 nginx[2064]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:43:51 web-03 nginx[2008]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:43:55 web-03 monitor: Disk /var usage 97% over threshold 90%
+2026-12-18 01:43:59 web-03 monitor: Disk /var usage 100% over threshold 90%
+2026-12-18 01:44:00 web-03 nginx[2005]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/71
+2026-12-18 01:44:04 web-03 nginx[2055]: GET /health/306 200 23ms
+2026-12-18 01:44:05 web-03 nginx[2087]: GET /api/orders/642 200 49ms
+2026-12-18 01:44:09 web-03 nginx[2041]: GET /health/586 200 31ms
+2026-12-18 01:44:11 web-03 monitor: Disk /var usage 99% over threshold 90%
+2026-12-18 01:44:13 web-03 nginx[2036]: GET /api/items/140 200 6ms
+2026-12-18 01:44:17 web-03 nginx[2056]: GET /static/app.js/282 200 49ms
+2026-12-18 01:44:18 web-03 nginx[2044]: GET /health/545 200 44ms
+2026-12-18 01:44:22 web-03 nginx[2014]: GET /login/261 200 52ms
+2026-12-18 01:44:25 web-03 nginx[2002]: GET /login/820 200 52ms
+2026-12-18 01:44:26 web-03 nginx[2035]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/52
+2026-12-18 01:44:28 web-03 sshd[3961]: Accepted publickey for deploy from 10.0.6.6 port 42481
+2026-12-18 01:44:29 web-03 nginx[2094]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:44:31 web-03 monitor: Disk /var usage 95% over threshold 90%
+2026-12-18 01:44:32 web-03 nginx[2093]: GET /api/items/970 200 21ms
+2026-12-18 01:44:33 web-03 nginx[2098]: GET /api/orders/445 200 27ms
+2026-12-18 01:44:37 web-03 nginx[2093]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/59
+2026-12-18 01:44:39 web-03 nginx[2076]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/26
+2026-12-18 01:44:40 web-03 nginx[2020]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:44:42 web-03 nginx[2014]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:44:44 web-03 nginx[2077]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:44:48 web-03 monitor: Disk /var usage 97% over threshold 90%
+2026-12-18 01:44:51 web-03 monitor: Disk /var usage 98% over threshold 90%
+2026-12-18 01:44:52 web-03 nginx[2086]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:44:54 web-03 nginx[2044]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:44:55 web-03 nginx[2100]: GET /static/app.js/561 200 76ms
+2026-12-18 01:44:59 web-03 nginx[2002]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/86
+2026-12-18 01:45:01 web-03 nginx[2006]: GET /health/529 200 21ms
+2026-12-18 01:45:05 web-03 nginx[2020]: GET /api/items/513 200 68ms
+2026-12-18 01:45:08 web-03 CRON[4424]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:45:10 web-03 nginx[2072]: GET /static/app.js/746 200 55ms
+2026-12-18 01:45:14 web-03 monitor: Disk /var usage 99% over threshold 90%
+2026-12-18 01:45:16 web-03 CRON[4323]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:45:18 web-03 sshd[3275]: Accepted publickey for deploy from 10.0.3.203 port 40140
+2026-12-18 01:45:21 web-03 CRON[4325]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:45:24 web-03 nginx[2078]: GET /login/163 200 76ms
+2026-12-18 01:45:28 web-03 sshd[3974]: Accepted publickey for deploy from 10.0.4.220 port 42718
+2026-12-18 01:45:29 web-03 nginx[2019]: GET /static/app.js/780 200 13ms
+2026-12-18 01:45:32 web-03 nginx[2075]: GET /health/438 200 3ms
+2026-12-18 01:45:34 web-03 nginx[2013]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/58
+2026-12-18 01:45:38 web-03 sshd[3452]: Accepted publickey for deploy from 10.0.4.21 port 54709
+2026-12-18 01:45:39 web-03 nginx[2004]: GET /static/app.js/855 200 41ms
+2026-12-18 01:45:42 web-03 nginx[2035]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:45:46 web-03 CRON[4787]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:45:49 web-03 nginx[2058]: GET /login/411 200 63ms
+2026-12-18 01:45:50 web-03 CRON[4767]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:45:53 web-03 sshd[3054]: Accepted publickey for deploy from 10.0.9.254 port 57725
+2026-12-18 01:45:55 web-03 nginx[2045]: GET /static/app.js/879 200 34ms
+2026-12-18 01:45:56 web-03 nginx[2056]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:45:57 web-03 nginx[2027]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/69
+2026-12-18 01:45:58 web-03 sshd[3746]: Accepted publickey for deploy from 10.0.4.88 port 59947
+2026-12-18 01:46:00 web-03 nginx[2082]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:46:03 web-03 sshd[3344]: Accepted publickey for deploy from 10.0.2.42 port 47311
+2026-12-18 01:46:05 web-03 nginx[2032]: GET /login/935 200 10ms
+2026-12-18 01:46:08 web-03 nginx[2098]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/18
+2026-12-18 01:46:12 web-03 nginx[2027]: GET /api/items/427 200 63ms
+2026-12-18 01:46:13 web-03 sshd[3762]: Accepted publickey for deploy from 10.0.6.60 port 55182
+2026-12-18 01:46:15 web-03 nginx[2033]: GET /api/orders/534 200 18ms
+2026-12-18 01:46:19 web-03 nginx[2021]: GET /api/orders/921 200 63ms
+2026-12-18 01:46:22 web-03 nginx[2072]: GET /login/102 200 73ms
+2026-12-18 01:46:25 web-03 nginx[2020]: GET /login/908 200 15ms
+2026-12-18 01:46:26 web-03 monitor: Disk /var usage 96% over threshold 90%
+2026-12-18 01:46:29 web-03 nginx[2042]: GET /static/app.js/592 200 73ms
+2026-12-18 01:46:30 web-03 nginx[2040]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/36
+2026-12-18 01:46:33 web-03 nginx[2058]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/90
+2026-12-18 01:46:36 web-03 nginx[2061]: GET /api/orders/557 200 25ms
+2026-12-18 01:46:38 web-03 monitor: Disk /var usage 97% over threshold 90%
+2026-12-18 01:46:40 web-03 nginx[2090]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:46:42 web-03 nginx[2070]: worker process 2009 exited on signal 9
+2026-12-18 01:46:43 web-03 nginx[2096]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:46:44 web-03 nginx[2024]: GET /health/731 200 3ms
+2026-12-18 01:46:48 web-03 nginx[2011]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/45
+2026-12-18 01:46:49 web-03 sshd[3527]: Accepted publickey for deploy from 10.0.6.90 port 59316
+2026-12-18 01:46:51 web-03 nginx[2001]: GET /health/208 200 25ms
+2026-12-18 01:46:53 web-03 CRON[4104]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:46:54 web-03 nginx[2034]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/84
+2026-12-18 01:46:58 web-03 nginx[2051]: GET /api/items/69 200 79ms
+2026-12-18 01:47:02 web-03 sshd[3113]: Accepted publickey for deploy from 10.0.4.132 port 44847
+2026-12-18 01:47:03 web-03 nginx[2003]: worker process 2006 exited on signal 9
+2026-12-18 01:47:07 web-03 CRON[4164]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:47:10 web-03 monitor: Disk /var usage 99% over threshold 90%
+2026-12-18 01:47:13 web-03 nginx[2032]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:47:15 web-03 nginx[2019]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:47:16 web-03 nginx[2071]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/73
+2026-12-18 01:47:17 web-03 nginx[2093]: GET /api/items/242 200 57ms
+2026-12-18 01:47:18 web-03 nginx[2030]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:47:22 web-03 nginx[2075]: GET /static/app.js/440 200 45ms
+2026-12-18 01:47:23 web-03 nginx[2028]: GET /api/items/464 200 67ms
+2026-12-18 01:47:24 web-03 nginx[2077]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:47:25 web-03 nginx[2099]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:47:26 web-03 monitor: Disk /var usage 98% over threshold 90%
+2026-12-18 01:47:27 web-03 nginx[2065]: GET /static/app.js/251 200 22ms
+2026-12-18 01:47:31 web-03 nginx[2041]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/23
+2026-12-18 01:47:32 web-03 CRON[4509]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:47:34 web-03 nginx[2080]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/17
+2026-12-18 01:47:37 web-03 nginx[2006]: GET /api/items/534 200 27ms
+2026-12-18 01:47:39 web-03 nginx[2029]: GET /api/orders/444 200 36ms
+2026-12-18 01:47:40 web-03 nginx[2030]: GET /static/app.js/4 200 31ms
+2026-12-18 01:47:41 web-03 nginx[2025]: GET /static/app.js/90 200 71ms
+2026-12-18 01:47:44 web-03 nginx[2042]: GET /api/orders/273 200 45ms
+2026-12-18 01:47:48 web-03 nginx[2053]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/98
+2026-12-18 01:47:49 web-03 nginx[2009]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:47:50 web-03 CRON[4391]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:47:54 web-03 nginx[2032]: GET /api/orders/102 200 66ms
+2026-12-18 01:47:58 web-03 nginx[2037]: GET /api/items/957 200 78ms
+2026-12-18 01:48:02 web-03 sshd[3129]: Accepted publickey for deploy from 10.0.2.18 port 55849
+2026-12-18 01:48:03 web-03 nginx[2089]: GET /api/orders/593 200 8ms
+2026-12-18 01:48:04 web-03 nginx[2014]: GET /login/246 200 9ms
+2026-12-18 01:48:07 web-03 nginx[2044]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/31
+2026-12-18 01:48:10 web-03 nginx[2020]: worker process 2056 exited on signal 9
+2026-12-18 01:48:11 web-03 nginx[2016]: GET /api/items/557 200 58ms
+2026-12-18 01:48:13 web-03 sshd[3674]: Accepted publickey for deploy from 10.0.4.184 port 43833
+2026-12-18 01:48:17 web-03 nginx[2011]: [crit] write() failed (28: No space left on device) while writing to /var/log/nginx/access.log
+2026-12-18 01:48:18 web-03 nginx[2045]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/20
+2026-12-18 01:48:21 web-03 CRON[4867]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:48:25 web-03 CRON[4992]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:48:27 web-03 CRON[4318]: (root) CMD (run-parts /etc/cron.hourly)
+2026-12-18 01:48:31 web-03 nginx[2093]: GET /login/130 200 50ms
+2026-12-18 01:48:33 web-03 monitor: Disk /var usage 99% over threshold 90%
+2026-12-18 01:48:35 web-03 nginx[2064]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/12
+2026-12-18 01:48:37 web-03 nginx[2005]: worker process 2068 exited on signal 9
+2026-12-18 01:48:38 web-03 nginx[2098]: [crit] write() failed (28: No space left on device) while writing to /var/cache/nginx/90
+2026-12-18 01:48:42 web-03 nginx[2031]: GET /health/556 200 51ms
+2026-12-18 01:48:45 web-03 nginx[2051]: GET /api/items/839 200 35ms

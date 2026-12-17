@@ -8,6 +8,7 @@
 #include <system_error>
 #include <utility>
 
+#include "ai/log_summary.h"
 #include "edit/cursor_motion.h"
 #include "edit/journal_replay.h"
 #include "edit/report_template.h"
@@ -22,16 +23,19 @@ namespace {
 
 constexpr char kHelp[] =
     "Ctrl+S 저장 | Ctrl+T 보고서 양식 | Ctrl+F 찾기 | Ctrl+R 바꾸기 | "
-    "Ctrl+L 비슷한 기록 | Ctrl+E 굵게 | Ctrl+U 밑줄 | Ctrl+D 정렬 | "
+    "Ctrl+L 비슷한 기록 | Ctrl+N 조치 초안 | Ctrl+E 굵게 | Ctrl+U 밑줄 | "
+    "Ctrl+D 정렬 | "
     "Ctrl+P 쪽 나눔 | Ctrl+O 버전 | Ctrl+W 명령 기록 | Ctrl+K 한/영 | "
     "Ctrl+Z 되돌리기 | Ctrl+Q 끝내기";
 constexpr char kSearchHelp[] = "Enter 다음 | ↑ 이전 | Esc 끝";
 constexpr char kReplaceHelp[] =
     "Tab 칸 바꿈 | Enter 바꾸고 다음 | Ctrl+A 모두 | Esc 끝";
 constexpr char kSimilarHelp[] = "↑↓ 고르기 | Enter 인용 넣기 | Esc 닫기";
+constexpr char kDraftHelp[] = "↑↓ 고르기 | Enter 출처와 함께 넣기 | Esc 닫기";
 constexpr char kVersionHelp[] = "↑↓ 고르기 | Enter 이 버전으로 | Esc 닫기";
 constexpr char kRecordHelp[] =
-    "Enter 실행해 넣기 | @파일 시작-끝은 로그 구간 | Esc 취소";
+    "Enter 실행해 넣기 | @파일 시작-끝 로그 구간 | #파일 [시작-끝] 로그 요약 | "
+    "Esc 취소";
 constexpr int kPageLines = 10;  // Page Up/Down으로 움직이는 줄 수
 constexpr std::size_t kSimilarCount = 3;  // Ctrl+L로 보여 줄 기록 수
 constexpr int kVersionRows = 5;  // Ctrl+O 버전 창에 한 번에 보여 줄 버전 수
@@ -447,6 +451,7 @@ bool Editor::Dispatch(const Key& key) {
     return true;
   }
   if (similar_open_ && DispatchSimilar(key)) return true;
+  if (draft_open_ && DispatchDraft(key)) return true;
   if (versions_open_ && DispatchVersions(key)) return true;
   // 위아래로 이어서 움직일 때만 처음 칸을 기억함
   const bool vertical = key.type == KeyType::kUp ||
@@ -502,6 +507,7 @@ bool Editor::Dispatch(const Key& key) {
       }
       if (key.ch == 'G') Find(true);  // 지난번에 찾은 글을 다음에서 찾음
       if (key.ch == 'L') OpenSimilar();
+      if (key.ch == 'N') OpenDraft();
       if (key.ch == 'O') OpenVersions();
       if (key.ch == 'W') {
         recording_ = true;
@@ -651,7 +657,13 @@ void Editor::InsertRecord() {
       report_time_.empty() ? CurrentReportTime() : report_time_;
   std::string record;
   std::string error;
-  if (!MakeRecord(record_input_, time, record, error)) {
+  const std::size_t start = record_input_.find_first_not_of(" \t");
+  const bool summary =
+      start != std::string::npos && record_input_[start] == '#';
+  const bool made = summary
+                        ? MakeSummaryRecord(record_input_, time, record, error)
+                        : MakeRecord(record_input_, time, record, error);
+  if (!made) {
     // 입력은 그대로 두어 고쳐서 다시 실행할 수 있게 함
     message_ = "명령 기록: " + record_input_ + " | " + error;
     return;
@@ -667,7 +679,8 @@ void Editor::InsertRecord() {
   history_.Seal();
   const std::size_t lines =
       static_cast<std::size_t>(std::count(record.begin(), record.end(), '\n'));
-  message_ = "기록을 넣음 (" + std::to_string(lines) +
+  message_ = std::string(summary ? "로그 요약을 넣음 (" : "기록을 넣음 (") +
+             std::to_string(lines) +
              "줄) | Ctrl+Z 되돌리기 | --verify로 변조 검사";
 }
 
@@ -972,6 +985,138 @@ void Editor::InsertSimilar() {
              std::to_string(record.paragraph) + "번 문단 | Ctrl+Z 되돌리기";
 }
 
+void Editor::OpenDraft() {
+  const std::u32string text = buffer_.Text();
+  const std::string document = ToUtf8(text);
+  std::size_t begin = 0;
+  std::size_t end = 0;
+  ParagraphAt(text, cursor_, begin, end);
+  std::string type;
+  if (TypeGuesser* guesser = Guesser();
+      guesser && document.find_first_not_of(" \t\r\n") != std::string::npos) {
+    type = ReportTypeValue(guesser->Guess(document));
+  }
+  const std::string query =
+      DraftQuery(document, ToUtf8(text.substr(begin, end - begin)), type);
+  if (query.find_first_not_of(" \t\r\n") == std::string::npos) {
+    message_ = "증상이 없음. 증상 칸이나 지금 문단에 증상을 쓰고 Ctrl+N을 누름";
+    return;
+  }
+  if (!assistant_) {
+    assistant_ =
+        std::make_unique<ReportAssistant>(reports_folder_, FileName(path_));
+  }
+  std::string error;
+  draft_ = assistant_->DraftActions(query, document, true, error);
+  draft_selected_ = 0;
+  if (!error.empty()) {
+    message_ = error;
+    return;
+  }
+  if (draft_.sentences.empty()) {
+    message_ = "고를 조치 문장이 없음 (" + reports_folder_ + ")";
+    if (draft_.dropped > 0) {
+      message_ += ", 바뀐 근거 " + std::to_string(draft_.dropped) + "개는 뺐음";
+    }
+    return;
+  }
+  draft_open_ = true;
+  message_ = DraftMessage();
+}
+
+std::string Editor::DraftMessage() const {
+  std::string message = std::to_string(draft_selected_ + 1) + "/" +
+                        std::to_string(draft_.sentences.size()) +
+                        "번째 조치 문장 | " + kDraftHelp;
+  if (draft_.dropped > 0) {
+    message += " | 바뀐 근거 " + std::to_string(draft_.dropped) + "개는 뺐음";
+  }
+  return message;
+}
+
+bool Editor::DispatchDraft(const Key& key) {
+  switch (key.type) {
+    case KeyType::kUp:
+      if (draft_selected_ > 0) --draft_selected_;
+      break;
+    case KeyType::kDown:
+      if (draft_selected_ + 1 < draft_.sentences.size()) ++draft_selected_;
+      break;
+    case KeyType::kEnter:
+      InsertDraft();
+      return true;
+    case KeyType::kEscape:
+      CloseDraft();
+      message_ = "조치 초안 창을 닫음";
+      return true;
+    case KeyType::kCtrl:
+      if (key.ch == 'N') {
+        CloseDraft();
+        message_ = "조치 초안 창을 닫음";
+        return true;
+      }
+      CloseDraft();
+      return false;
+    default:
+      CloseDraft();  // 다른 키는 창을 닫고 평소처럼 처리함
+      return false;
+  }
+  message_ = DraftMessage();
+  return true;
+}
+
+void Editor::InsertDraft() {
+  CommitComposing();
+  ClearSelection();
+  const DraftSentence sentence = draft_.sentences[draft_selected_];
+  CloseDraft();
+  const std::u32string text = buffer_.Text();
+  // 커서가 있는 줄 끝에 줄을 바꿔 넣음. 빈 줄이면 그 줄에 넣음
+  std::size_t line_end = text.find(U'\n', cursor_);
+  if (line_end == std::u32string::npos) line_end = text.size();
+  std::size_t line_begin = cursor_;
+  while (line_begin > 0 && text[line_begin - 1] != U'\n') --line_begin;
+  const bool blank_line = line_begin == line_end;
+  const std::vector<CodePoint> line =
+      DecodeUtf8((blank_line ? "" : "\n") + DraftLine(sentence));
+  history_.Seal();
+  cursor_ = line_end;
+  Insert(std::u32string(line.begin(), line.end()));
+  history_.Seal();
+  message_ = "조치 문장을 넣음: " + DraftCitation(sentence) +
+             " | Ctrl+Z 되돌리기";
+}
+
+void Editor::CloseDraft() {
+  draft_open_ = false;
+  draft_selected_ = 0;
+}
+
+std::vector<std::string> Editor::DraftPane(int cols, int max_rows) const {
+  std::vector<std::string> lines;
+  if (!draft_open_ || max_rows <= 0) return lines;
+  lines.push_back(
+      FitWidth("── 조치 초안 (질의: " + OneLine(draft_.query) + ") ──", cols));
+  for (std::size_t i = 0; i < draft_.sentences.size(); ++i) {
+    const DraftSentence& sentence = draft_.sentences[i];
+    const bool selected = i == draft_selected_;
+    const std::string title =
+        FitWidth(std::string(selected ? "▶ " : "  ") + std::to_string(i + 1) +
+                     ". " + sentence.text,
+                 cols);
+    lines.push_back(selected ? ansi::Reverse() + title + ansi::Reset()
+                             : title);
+    // 관련도가 낮은 문장도 3개를 채우려고 나올 수 있어 관련도를 함께 보여 줌
+    lines.push_back("    " + FitWidth(DraftCitation(sentence) + "  관련 " +
+                                          Score(sentence.relevance),
+                                      cols - 4));
+  }
+  if (static_cast<int>(lines.size()) > max_rows) {
+    lines.resize(static_cast<std::size_t>(max_rows));
+  }
+  return lines;
+}
+
 void Editor::OpenVersions() {
   std::string error;
   std::vector<VersionInfo> list;
@@ -1261,7 +1406,8 @@ Editor::View Editor::Draw(ScreenSize size) {
   const std::vector<std::string> pane =
       versions_open_
           ? VersionPane(cols, std::min(pane_rows, kVersionRows + 1))
-          : SimilarPane(cols, pane_rows);
+          : draft_open_ ? DraftPane(cols, pane_rows)
+                        : SimilarPane(cols, pane_rows);
   const int text_rows =
       std::max(1, size.rows - 1 - static_cast<int>(pane.size()));
 
