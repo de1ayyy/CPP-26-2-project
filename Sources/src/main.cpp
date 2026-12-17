@@ -6,6 +6,7 @@
 //   terdoc --verify    문서 버전의 해시 체인 검사
 //   terdoc --export    문서를 TXT나 HTML로 내보냄
 //   terdoc --redraw-eval  화면 부분 갱신의 전송량 측정
+//   terdoc --perf-eval    편집 성능과 메모리 측정
 //   terdoc --search, --search-eval, --train, --classify, --logs, --log-eval,
 //   --draft, --draft-eval
 //                      AI 도우미 (비슷한 장애 찾기, 장애 유형 분류)
@@ -19,6 +20,7 @@
 
 #include "ai/ai_commands.h"
 #include "edit/editor.h"
+#include "edit/perf_eval.h"
 #include "edit/redraw_eval.h"
 #include "edit/text_export.h"
 #include "file/version_store.h"
@@ -55,6 +57,9 @@ void PrintUsage() {
       << "                      바꿔(HTML) 내보냄\n"
       << "  terdoc --redraw-eval <보고서 폴더>\n"
       << "                      화면 부분 갱신의 전송량 비교 (1차, 2차)\n"
+      << "  terdoc --perf-eval <보고서 폴더> [모델 파일]\n"
+      << "                      편집 버퍼(piece table과 문자열)와 편집기의 시간,\n"
+      << "                      최대 메모리 측정\n"
       << "AI 도우미:\n"
       << "  terdoc --search <폴더> <질의> [bm25|tfidf|tf]\n"
       << "                      지난 보고서에서 비슷한 문단 찾기 (초성도 됨)\n"
@@ -276,6 +281,9 @@ int main(int argc, char* argv[]) {
   }
   if (option == "--export") {
     return terdoc::RunExportCommand(rest, std::cout, std::cerr);
+  }
+  if (option == "--perf-eval") {
+    return terdoc::RunPerfEvalCommand(rest, std::cout, std::cerr);
   }
   if (option == "--redraw-eval") {
     return terdoc::RunRedrawEvalCommand(rest, std::cout, std::cerr);
