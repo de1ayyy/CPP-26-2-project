@@ -890,7 +890,7 @@ void Editor::Find(bool forward) {
   std::size_t end = 0;
   // 이전 찾기는 지금 선택한 글(앞서 찾은 글)의 앞에서부터 찾음
   const std::size_t before = Selection(begin, end) ? begin : cursor_;
-  const std::optional<SearchHit> hit = forward
+  const std::optional<TextMatch> hit = forward
                                            ? FindNext(text, query_, cursor_)
                                            : FindPrevious(text, query_, before);
   if (!hit) {

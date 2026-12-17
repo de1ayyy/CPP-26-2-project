@@ -1,7 +1,7 @@
 // 편집기에서 쓰는 AI 도우미.
 // 문서가 있는 폴더의 지난 보고서를 처음 부를 때 색인하고(BM25), 지금 쓰는 문단과
 // 비슷한 문단을 찾아 줌. 검색 색인(search_index.h)은 .cpp 안에 숨겨
-// 편집기가 검색 구현을 몰라도 되게 함(문서 찾기의 SearchHit과 이름도 겹치지 않음).
+// 편집기가 검색 구현을 몰라도 되게 함.
 
 #ifndef TERDOC_AI_REPORT_ASSISTANT_H_
 #define TERDOC_AI_REPORT_ASSISTANT_H_

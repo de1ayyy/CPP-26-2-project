@@ -12,20 +12,23 @@
 
 namespace terdoc {
 
-struct SearchHit {
+// 문서 찾기 결과. AI 검색 결과(search_index.h의 SearchHit)와 이름을 나눔.
+// 같은 이름의 다른 구조체가 두 곳에 있으면 한 프로그램에 정의가 둘이 되어
+// C++의 단일 정의 규칙(ODR)을 어김 (GCC -flto -Wodr로 찾음)
+struct TextMatch {
   std::size_t position = 0;  // 찾은 글의 첫 글자 위치
   bool wrapped = false;      // 문서 끝(또는 처음)을 지나 다시 찾았으면 true
 };
 
 // from 위치부터 뒤쪽으로 찾음. 없으면 문서 처음부터 from 앞까지 다시 찾음.
 // 찾을 글이 비었거나 문서에 없으면 빈 값을 돌려줌.
-std::optional<SearchHit> FindNext(const std::u32string& text,
+std::optional<TextMatch> FindNext(const std::u32string& text,
                                   const std::u32string& query,
                                   std::size_t from);
 
 // before 위치보다 앞에서 시작하는 것 중 가장 가까운 것을 찾음.
 // 없으면 문서 끝 쪽에서 다시 찾음.
-std::optional<SearchHit> FindPrevious(const std::u32string& text,
+std::optional<TextMatch> FindPrevious(const std::u32string& text,
                                       const std::u32string& query,
                                       std::size_t before);
 
