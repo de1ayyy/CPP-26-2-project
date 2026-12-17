@@ -52,6 +52,7 @@ Windows에서는 `xcopy /E /I data\reports %TEMP%\reports`로 복사하고, 아�
 | 조치 초안 | `./build/terdoc --draft /tmp/reports /tmp/reports/새보고서.tdoc` | 편집기의 Ctrl+N과 같은 결과 |
 | 조치 초안 평가 | `./build/terdoc --draft-eval data/reports data/queries.tsv` | 점수 순과 MMR의 Hit@3, 고른 문장끼리 비슷한 정도, 일부러 고친 근거를 빼는지 |
 | TXT 내보내기 | `./build/terdoc --export data/reports/r01_disk_log_full.tdoc /tmp/r01.txt` | 서식 표시와 쪽 나눔 줄을 뺀 글. 원본과 줄 수가 같습니다. `.html`로 끝나는 이름을 주면 HTML로 내보냅니다 |
+| 편집 성능과 메모리 | `./build/terdoc --perf-eval data/reports` | 10MB 문서에 한 글자씩 1만 번 넣을 때 piece table과 단순 문자열의 시간, 1MB·10MB 문서에서 열기와 키 하나의 시간, 최대 메모리. 실제 실행 파일의 첫 화면 시간과 메모리는 `python3 tools/measure_editor.py build/terdoc <문서>`(macOS, Linux)로 잽니다 |
 | 화면 전송량 | `./build/terdoc --redraw-eval data/reports` | 한글 입력, 줄 나누기, 화면 넘기기 같은 상황 7가지에서 키 하나에 보내는 바이트(전체 다시 그리기, 1차, 2차)와 가상 터미널 검사 |
 
 알아 둘 점:
@@ -136,10 +137,11 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 | `Sources/src/terminal` | macOS·Linux(termios)와 Windows 콘솔 입출력, 키 해석, 바뀐 칸만 보내는 화면, 검사용 가상 터미널 |
 | `Sources/src/text` | UTF-8 변환과 글자 폭(한글 2칸) |
 | `Sources/src/input` | 한글 두벌식 조합기 |
-| `Sources/src/edit` | 편집기, piece table 버퍼, 되돌리기 명령, 찾기·바꾸기, 서식, TXT·HTML 내보내기, 보고서 양식, 입력 기록 재생, 화면 전송량 측정 |
+| `Sources/src/edit` | 편집기, piece table 버퍼, 되돌리기 명령, 찾기·바꾸기, 서식, TXT·HTML 내보내기, 보고서 양식, 입력 기록 재생, 화면 전송량과 성능 측정 |
 | `Sources/src/file` | 문서 저장, 입력 기록, SHA-256, 버전 저장소와 해시 체인, 명령·로그 기록 |
 | `Sources/src/ai` | 토큰 나누기, 검색 색인(TF, TF-IDF, BM25), DNN과 나이브 베이즈, 평가 지표, Drain 로그 파서, 로그 요약, 조치 초안, AI 명령 |
 | `Sources/tests` | 자체 테스트 러너와 테스트 (`*_test.cpp`) |
+| `Sources/tools` | 실제 편집기를 가상 터미널에서 실행해 첫 화면 시간과 최대 메모리를 재는 스크립트 |
 | `Sources/data/reports` | 예시 장애 보고서 24개 (유형 6개 × 4) |
 | `Sources/data/queries.tsv` | 검색과 조치 초안 평가 질의 40개와 정답 파일 |
 | `Sources/data/train.tsv`, `test.tsv` | 유형 분류 학습 180문장, 평가 60문장 (학습에 쓰지 않음) |
@@ -167,7 +169,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 ## 테스트
 
 ```sh
-make test                                 # 전체 테스트 (250개)
+make test                                 # 전체 테스트 (257개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식, 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
@@ -185,10 +187,10 @@ make asan                                 # AddressSanitizer로 메모리 오류
 
 | 테스트 묶음 | 개수 | 확인하는 것 |
 | --- | --- | --- |
-| Utf8, DisplayWidth | 10 | UTF-8 변환, 한글 2칸 폭 |
+| Utf8, DisplayWidth | 11 | UTF-8 변환(큰 문서를 바로 u32string으로 풀기 포함), 한글 2칸 폭 |
 | KeyDecoder | 12 | 방향키·Ctrl 조합·UTF-8 글자 해석 |
 | HangulComposer | 8 | 두벌식 조합, 겹받침, 받침 이동, 자모 지우기 |
-| PieceTable | 7 | 넣기·지우기, 조각 이어 붙이기, 변경 기록 |
+| PieceTable | 8 | 넣기·지우기, 조각 이어 붙이기, 변경 기록 |
 | CursorMotion, Screen | 15 | 커서 이동, 바뀐 줄만 다시 그리기, 바뀐 칸만 보내기와 속성 다시 켜기, 칸 끼워 넣기·지우기, 화면 밀기, 무작위 편집 500번이 전체 다시 그리기와 같은 화면인지 |
 | VirtualTerminal | 4 | 검사용 가상 터미널: 폭 2칸 글자와 속성, 줄 끝 칸의 커서, 스크롤 영역, 칸 끼워 넣기·지우기 |
 | RedrawEval | 2 | 전송량 측정(전체 > 1차 > 2차)과 명령 오류 |
@@ -200,9 +202,10 @@ make asan                                 # AddressSanitizer로 메모리 오류
 | CommandRecord | 8 | 명령·로그 구간 입력 해석, 200줄 제한, 기록 해시, 바뀐 기록 찾기 |
 | TextSearch | 6 | 찾기 다음·이전·개수 |
 | TextFormat | 9 | 굵게·밑줄 표시, 문단 정렬, 쪽 나눔 줄, 표시를 뺀 글자 수 |
+| PerfEval | 4 | 측정 문서 만들기, piece table과 문자열의 결과가 같은지, 편집기 키 측정, 명령 오류 |
 | TextExport | 8 | 확장자로 형식 고르기, TXT의 글자 수·줄 수(무작위 문서 300개), HTML 태그 짝과 특수 문자, 쪽 나누기, 제목, 버전 표시, 원본 덮어쓰기 막기 |
 | ReportTemplate | 5 | 보고서 양식, 시각 형식, 장비 이름, 유형 칸 |
-| Tokenizer | 8 | 음절 2-gram, 영문 소문자, 초성 |
+| Tokenizer | 9 | 음절 2-gram, 영문 소문자, 초성, 토큰을 하나씩 넘겨도 같은 결과 |
 | SearchIndex | 11 | 문단 나누기, 역색인, TF·TF-IDF(수업 예제 값), BM25, 초성 검색 |
 | Metrics | 3 | P@k, Recall@k, 역순위, 정확도, F1, 혼동 행렬 |
 | NeuralNet | 8 | Softmax, Dense, ReLU, He 초기화, 역전파 기울기 검사, XOR 학습, 저장 |
