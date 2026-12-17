@@ -17,8 +17,9 @@ C++프로그래밍 및 실습 개인 프로젝트입니다 (243135 윤지연).
 
 ## 둘러보기
 
-먼저 [직접 빌드](#직접-빌드해서-실행하기)의 1~2단계로 `build/terdoc`을 만듭니다. 아래 명령은 모두 `Sources`
-폴더에서 실행합니다. 예시 보고서를 고치지 않도록, 편집기로 보고서를 쓰는 단계는 보고서를 복사한 폴더에서 합니다.
+미리 빌드한 실행 파일(`bin/terdoc`은 macOS, `bin\terdoc.exe`는 Windows)로 빌드 없이 따라 할 수 있습니다.
+Linux이거나 직접 빌드했다면 아래의 `./bin/terdoc`을 `./build/terdoc`으로 바꿉니다([직접 빌드](#직접-빌드해서-실행하기)).
+Windows에서는 `./bin/terdoc`을 `bin\terdoc.exe`로 바꿉니다. 아래 명령은 모두 `Sources` 폴더에서 실행합니다. 예시 보고서를 고치지 않도록, 편집기로 보고서를 쓰는 단계는 보고서를 복사한 폴더에서 합니다.
 
 ```sh
 cp -r data/reports /tmp/reports
@@ -28,39 +29,39 @@ Windows에서는 `xcopy /E /I data\reports %TEMP%\reports`로 복사하고, 아�
 
 | 순서 | 실행 | 하는 일 | 볼 것 |
 | --- | --- | --- | --- |
-| 1. 한글 입력 | `./build/terdoc /tmp/reports/새보고서.tdoc` | 키보드가 영문 상태여도 `dkssud`를 치면 **안녕**이 됩니다. **Ctrl+K**로 한/영을 바꿉니다 | 상태 표시줄의 [한글]/[영문], 쪽 번호, 글자 수, 줄·칸 |
+| 1. 한글 입력 | `./bin/terdoc /tmp/reports/새보고서.tdoc` | 키보드가 영문 상태여도 `dkssud`를 치면 **안녕**이 됩니다. **Ctrl+K**로 한/영을 바꿉니다 | 상태 표시줄의 [한글]/[영문], 쪽 번호, 글자 수, 줄·칸 |
 | 2. 보고서 양식 | 같은 편집기에서 **Ctrl+T** | 제목, 일시, 장비, 유형, 영향과 증상·원인·조치·재발 방지 칸을 넣습니다. 일시는 지금 시각, 장비는 이 컴퓨터 이름으로 채웁니다 | 증상 칸 아래에 증상을 한 줄 씁니다 (예: 디스크가 가득 차서 로그를 못 씀) |
 | 3. 비슷한 장애 찾기 | 증상 줄에서 **Ctrl+L** | 지난 보고서에서 비슷한 문단 3개를 TF-IDF 코사인(보고서 점수는 문단 점수의 합)으로 찾습니다 | **Enter**로 고른 문단이 출처와 함께 들어갑니다 |
 | 4. 로그 요약 | **Ctrl+W**를 누르고 `#data/logs/web-03.log` 입력 | 가상 로그 1,200줄을 묶어 새로 나온 묶음, 급증한 묶음, 오류 묶음을 기록으로 넣습니다 | `[로그 요약]` 기록과 머리 줄의 해시 |
 | 5. 조치 초안 | **Ctrl+N** | 증상, 로그 요약, 유형으로 지난 보고서의 조치 문장 3개를 고릅니다 | 문장마다 `(출처: r01_disk_log_full.tdoc 4번 문단, 버전 없음)`과 관련도. **Enter**로 넣습니다 |
 | 6. 버전 남기기 | **Ctrl+S**, 몇 글자 고치고 다시 **Ctrl+S**, **Ctrl+O** | 저장할 때마다 `새보고서.tdoc.versions` 폴더에 버전을 남깁니다 | 버전 목록(번호, 시각, 글자 수, 해시). **Enter**로 그 버전으로 되돌립니다 |
-| 7. 변조 검사 | **Ctrl+Q**로 끝낸 뒤 `./build/terdoc --verify /tmp/reports/새보고서.tdoc` | 버전 목록의 해시 체인과 문서 안의 기록 해시를 다시 구합니다 | 기록 한 줄을 다른 편집기로 고친 뒤 다시 실행하면 바뀐 줄을 알려 줍니다 |
+| 7. 변조 검사 | **Ctrl+Q**로 끝낸 뒤 `./bin/terdoc --verify /tmp/reports/새보고서.tdoc` | 버전 목록의 해시 체인과 문서 안의 기록 해시를 다시 구합니다 | 기록 한 줄을 다른 편집기로 고친 뒤 다시 실행하면 바뀐 줄을 알려 줍니다 |
 | 8. 강제 종료 후 복구 | 다시 열어 글을 몇 자 치고, 저장하지 않은 채 다른 터미널에서 `pkill terdoc` | 키 입력 기록(`.journal`)이 디스크에 남아 있습니다 | 다시 열면 "강제 종료 전 입력 n개를 복구함"과 쓰던 글 |
-| 9. 근거 검증 | `./build/terdoc /tmp/reports/r01_disk_log_full.tdoc`에서 **Ctrl+S**, **Ctrl+Q**. 그 뒤 `echo "서버를 재부팅함." >> /tmp/reports/r01_disk_log_full.tdoc` | 저장한 뒤 고친 보고서는 근거로 쓰지 않습니다 | 새보고서에서 다시 **Ctrl+N**을 누르면 r01의 문장이 빠지고 "근거 1개는 뺐음"이 나옵니다 |
-| 10. 내보내기 | 새보고서에서 글을 골라 **Ctrl+E**(굵게), 제목 줄에서 **Ctrl+D**(가운데), **Ctrl+P**(쪽 나누기)를 누르고 **Ctrl+S**, **Ctrl+Q**. 그 뒤 `./build/terdoc --export /tmp/reports/새보고서.tdoc /tmp/reports/새보고서.html` | 본문의 `**`, `->` 같은 표시를 굵게, 정렬, 쪽으로 바꾼 HTML 파일 하나를 만듭니다 | 브라우저로 열면 서식이 보이고, 인쇄하면 쪽 나눔 자리에서 쪽이 나뉩니다. 맨 아래에 본문 SHA-256과 "n번 버전(…)과 같음, 해시 체인 맞음" |
+| 9. 근거 검증 | `./bin/terdoc /tmp/reports/r01_disk_log_full.tdoc`에서 **Ctrl+S**, **Ctrl+Q**. 그 뒤 `echo "서버를 재부팅함." >> /tmp/reports/r01_disk_log_full.tdoc` | 저장한 뒤 고친 보고서는 근거로 쓰지 않습니다 | 새보고서에서 다시 **Ctrl+N**을 누르면 r01의 문장이 빠지고 "근거 1개는 뺐음"이 나옵니다 |
+| 10. 내보내기 | 새보고서에서 글을 골라 **Ctrl+E**(굵게), 제목 줄에서 **Ctrl+D**(가운데), **Ctrl+P**(쪽 나누기)를 누르고 **Ctrl+S**, **Ctrl+Q**. 그 뒤 `./bin/terdoc --export /tmp/reports/새보고서.tdoc /tmp/reports/새보고서.html` | 본문의 `**`, `->` 같은 표시를 굵게, 정렬, 쪽으로 바꾼 HTML 파일 하나를 만듭니다 | 브라우저로 열면 서식이 보이고, 인쇄하면 쪽 나눔 자리에서 쪽이 나뉩니다. 맨 아래에 본문 SHA-256과 "n번 버전(…)과 같음, 해시 체인 맞음" |
 
 편집기 밖에서 쓰는 명령입니다.
 
 | 기능 | 명령 | 볼 것 |
 | --- | --- | --- |
-| 비슷한 장애 찾기 | `./build/terdoc --search data/reports "로그가 쌓여서 디스크 공간이 없어요"` | 비슷한 보고서 3개와 보고서마다 가장 비슷한 문단. 끝에 `bm25`나 `tf`를 붙이면 점수 방법이 바뀝니다. `"ㄷㅅㅋ"`처럼 초성으로도 찾습니다 |
-| 검색 평가 | `./build/terdoc --search-eval data/reports data/queries.tsv` | 질의 40개로 토큰 나누기 2가지 × 점수 3가지(TF, TF-IDF, BM25) × 보고서 점수 2가지(문단 합, 가장 높은 문단)의 P@1, Recall@3, MRR과 5겹 교차 검증 |
-| 유형 분류 학습 | `./build/terdoc --train data/train.tsv data/test.tsv model.bin` | 학습에 쓰지 않은 60문장의 정확도, macro-F1, 혼동 행렬. 나이브 베이즈와 비교합니다 |
-| 유형 분류 다시 평가 | `./build/terdoc --train-eval data/train.tsv data/test.tsv` | 학습 데이터의 1/5을 검증용으로 떼어 에폭 수와 가중치 감쇠를 고르고, 252문장 5겹 교차 검증으로 나이브 베이즈와 비교합니다 |
-| 유형 분류 | `./build/terdoc --classify model.bin "인증서 갱신을 깜빡함"` | 유형별 확률. `model.bin`이 지금 폴더에 있으면 편집기 상태 표시줄에도 유형이 나옵니다 |
-| 로그 요약 | `./build/terdoc --logs data/logs/web-03.log 1-600` | 평소 구간이라 "많음"만 나옵니다. 범위를 빼면 디스크가 차는 뒷부분까지 요약합니다 |
-| 로그 묶음 평가 | `./build/terdoc --log-eval data/loghub/*.csv` | Loghub 공개 표본 8개에서 단순 묶기와 Drain의 묶음 정확도, 요약 시간 |
-| 조치 초안 | `./build/terdoc --draft /tmp/reports /tmp/reports/새보고서.tdoc` | 편집기의 Ctrl+N과 같은 결과 |
-| 조치 초안 평가 | `./build/terdoc --draft-eval data/reports data/queries.tsv` | 점수 순과 MMR의 Hit@3, 고른 문장끼리 비슷한 정도, 일부러 고친 근거를 빼는지 |
-| TXT 내보내기 | `./build/terdoc --export data/reports/r01_disk_log_full.tdoc /tmp/r01.txt` | 서식 표시와 쪽 나눔 줄을 뺀 글. 원본과 줄 수가 같습니다. `.html`로 끝나는 이름을 주면 HTML로 내보냅니다 |
-| 편집 성능과 메모리 | `./build/terdoc --perf-eval data/reports` | 10MB 문서에 한 글자씩 1만 번 넣을 때 piece table과 단순 문자열의 시간, 1MB·10MB 문서에서 열기와 키 하나의 시간, 최대 메모리. 실제 실행 파일의 첫 화면 시간과 메모리는 `python3 tools/measure_editor.py build/terdoc <문서>`(macOS, Linux)로 잽니다 |
-| 화면 전송량 | `./build/terdoc --redraw-eval data/reports` | 한글 입력, 줄 나누기, 화면 넘기기 같은 상황 7가지에서 키 하나에 보내는 바이트(전체 다시 그리기, 1차, 2차)와 가상 터미널 검사 |
+| 비슷한 장애 찾기 | `./bin/terdoc --search data/reports "로그가 쌓여서 디스크 공간이 없어요"` | 비슷한 보고서 3개와 보고서마다 가장 비슷한 문단. 끝에 `bm25`나 `tf`를 붙이면 점수 방법이 바뀝니다. `"ㄷㅅㅋ"`처럼 초성으로도 찾습니다 |
+| 검색 평가 | `./bin/terdoc --search-eval data/reports data/queries.tsv` | 질의 40개로 토큰 나누기 2가지 × 점수 3가지(TF, TF-IDF, BM25) × 보고서 점수 2가지(문단 합, 가장 높은 문단)의 P@1, Recall@3, MRR과 5겹 교차 검증 |
+| 유형 분류 학습 | `./bin/terdoc --train data/train.tsv data/test.tsv model.bin` | 학습에 쓰지 않은 60문장의 정확도, macro-F1, 혼동 행렬. 나이브 베이즈와 비교합니다 |
+| 유형 분류 다시 평가 | `./bin/terdoc --train-eval data/train.tsv data/test.tsv` | 학습 데이터의 1/5을 검증용으로 떼어 에폭 수와 가중치 감쇠를 고르고, 252문장 5겹 교차 검증으로 나이브 베이즈와 비교합니다 |
+| 유형 분류 | `./bin/terdoc --classify bin/model.bin "인증서 갱신을 깜빡함"` | 유형별 확률. 편집기 상태 표시줄의 유형도 이 모델로 정합니다 (위에서 새로 학습한 `model.bin`이 지금 폴더에 있으면 그것을 씀) |
+| 로그 요약 | `./bin/terdoc --logs data/logs/web-03.log 1-600` | 평소 구간이라 "많음"만 나옵니다. 범위를 빼면 디스크가 차는 뒷부분까지 요약합니다 |
+| 로그 묶음 평가 | `./bin/terdoc --log-eval data/loghub/*.csv` | Loghub 공개 표본 8개에서 단순 묶기와 Drain의 묶음 정확도, 요약 시간 |
+| 조치 초안 | `./bin/terdoc --draft /tmp/reports /tmp/reports/새보고서.tdoc` | 편집기의 Ctrl+N과 같은 결과 |
+| 조치 초안 평가 | `./bin/terdoc --draft-eval data/reports data/queries.tsv` | 점수 순과 MMR의 Hit@3, 고른 문장끼리 비슷한 정도, 일부러 고친 근거를 빼는지 |
+| TXT 내보내기 | `./bin/terdoc --export data/reports/r01_disk_log_full.tdoc /tmp/r01.txt` | 서식 표시와 쪽 나눔 줄을 뺀 글. 원본과 줄 수가 같습니다. `.html`로 끝나는 이름을 주면 HTML로 내보냅니다 |
+| 편집 성능과 메모리 | `./bin/terdoc --perf-eval data/reports` | 10MB 문서에 한 글자씩 1만 번 넣을 때 piece table과 단순 문자열의 시간, 1MB·10MB 문서에서 열기와 키 하나의 시간, 최대 메모리. 실제 실행 파일의 첫 화면 시간과 메모리는 `python3 tools/measure_editor.py build/terdoc <문서>`(macOS, Linux)로 잽니다 |
+| 화면 전송량 | `./bin/terdoc --redraw-eval data/reports` | 한글 입력, 줄 나누기, 화면 넘기기 같은 상황 7가지에서 키 하나에 보내는 바이트(전체 다시 그리기, 1차, 2차)와 가상 터미널 검사 |
 
 알아 둘 점:
 
 - 예시 보고서와 로그는 이 프로젝트를 위해 만든 가상의 장애 기록입니다. 평가 수치는 이 데이터에서의 결과입니다.
-- `bin/` 폴더의 실행 파일은 12월 6일 중간 구현물(0.3.0)이라 위 기능 일부가 없습니다. 최종 제출 때 바꿉니다.
-- 모든 키는 [키 목록](#키-목록)에 있고, `./build/terdoc --help`도 같은 내용을 보여 줍니다.
+- 장애 유형 분류 모델 `bin/model.bin`(학습 192문장, 0.5MB)을 함께 올렸습니다. 지금 폴더에 `model.bin`이 있으면 그것을, 없으면 실행 파일 옆의 것을 씁니다.
+- 모든 키는 [키 목록](#키-목록)에 있고, `./bin/terdoc --help`도 같은 내용을 보여 줍니다.
 
 ---
 
@@ -99,6 +100,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 ### 미리 빌드한 실행 파일
 
 `bin/terdoc`(macOS 11 이상, Apple Silicon과 Intel)과 `bin/terdoc.exe`(Windows 10 이상)는 빌드 없이 실행됩니다.
+지금 버전은 0.4.0(12/17)이고, `./bin/terdoc --version`으로 확인합니다. `bin/model.bin`은 `--train`으로 만든 분류 모델입니다.
 브라우저로 내려받은 macOS 실행 파일이 열리지 않으면 `xattr -d com.apple.quarantine bin/terdoc`을 한 번 실행합니다.
 
 ---

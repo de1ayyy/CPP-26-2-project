@@ -12,6 +12,7 @@
 //                      AI 도우미 (비슷한 장애 찾기, 장애 유형 분류)
 
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <sstream>
@@ -36,7 +37,7 @@
 
 namespace {
 
-constexpr char kVersion[] = "0.3.0";
+constexpr char kVersion[] = "0.4.0";
 constexpr char kDefaultFile[] = "새문서.tdoc";
 // 상태 표시줄의 장애 유형에 쓰는 모델. --train으로 지금 폴더에 저장한 파일
 constexpr char kModelFile[] = "model.bin";
@@ -99,7 +100,8 @@ void PrintUsage() {
       << "  Ctrl+W 명령 기록 (명령의 실행 결과, @파일 시작-끝은 로그 구간,\n"
       << "         #파일 [시작-끝]은 로그 요약을 시각·해시와 함께 넣음)\n"
       << "상태 표시줄의 장애 유형은 지금 폴더의 model.bin(--train으로 저장)을\n"
-      << "씀. 가장 높은 확률이 0.5 미만이면 \"유형 미정\"과 후보 2개를 보여 줌\n";
+      << "쓰고, 없으면 실행 파일 옆의 model.bin을 씀. 가장 높은 확률이 0.5 미만이면\n"
+      << "\"유형 미정\"과 후보 2개를 보여 줌\n";
 }
 
 // 누른 키를 한 줄로 설명함. 글자는 코드 포인트와 화면 폭도 함께 보여 줌.
@@ -160,10 +162,21 @@ int RunKeyViewer() {
   return 0;
 }
 
+// 유형 분류 모델 파일. 지금 폴더에 없으면 실행 파일과 같은 폴더(bin/)에서 찾음.
+// 미리 빌드한 bin/terdoc을 다른 폴더에서 실행해도 함께 올린 모델을 쓰기 위함.
+std::string ModelPath(const std::string& program) {
+  namespace fs = std::filesystem;
+  std::error_code error;
+  if (fs::exists(fs::u8path(kModelFile), error)) return kModelFile;
+  const fs::path beside = fs::u8path(program).parent_path() / kModelFile;
+  if (!program.empty() && fs::exists(beside, error)) return beside.u8string();
+  return kModelFile;
+}
+
 // 문서 편집 화면을 실행함. 키를 누를 때마다 바뀐 줄만 다시 그림.
-int RunEditor(const std::string& path) {
+int RunEditor(const std::string& path, const std::string& model) {
   terdoc::Editor editor(path);
-  editor.set_model_path(kModelFile);
+  editor.set_model_path(model);
   std::string error;
   if (!editor.Open(error)) {
     std::cerr << error << "\n";
@@ -246,7 +259,8 @@ int main(int argc, char* argv[]) {
   const ConsoleUtf8 console;
 #endif
   const std::vector<std::string> args = Arguments(argc, argv);
-  if (args.size() < 2) return RunEditor(kDefaultFile);
+  const std::string model = ModelPath(args.empty() ? "" : args[0]);
+  if (args.size() < 2) return RunEditor(kDefaultFile, model);
   const std::string& option = args[1];
   if (option == "--version") {
     std::cout << "terdoc " << kVersion << "\n";
@@ -301,5 +315,5 @@ int main(int argc, char* argv[]) {
     PrintUsage();
     return 1;
   }
-  return RunEditor(option);
+  return RunEditor(option, model);
 }
