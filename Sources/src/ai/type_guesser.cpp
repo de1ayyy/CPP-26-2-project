@@ -60,4 +60,9 @@ TypeGuess TypeGuesser::Guess(const std::string& text) {
   return DecideType(model_.Probabilities(text), labels_);
 }
 
+TypeGuess TypeGuesser::Guess(const std::u32string& text) {
+  if (!loaded_) return TypeGuess();
+  return DecideType(model_.Probabilities(text), labels_);
+}
+
 }  // namespace terdoc

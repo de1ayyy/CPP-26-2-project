@@ -37,6 +37,10 @@ class Utf8Decoder {
 // UTF-8 문자열 전체를 코드 포인트 배열로 바꿈.
 std::vector<CodePoint> DecodeUtf8(const std::string& text);
 
+// text의 offset 바이트부터 끝까지를 바로 u32string으로 바꿈. 큰 문서를 열 때
+// 중간 배열과 부분 문자열을 만들지 않아 메모리를 덜 씀
+std::u32string DecodeUtf8Text(const std::string& text, std::size_t offset = 0);
+
 // 코드 포인트 하나를 UTF-8 바이트로 바꿔 out 뒤에 붙임.
 void AppendUtf8(CodePoint code_point, std::string& out);
 

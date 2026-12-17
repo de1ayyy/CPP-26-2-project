@@ -29,8 +29,9 @@ class PieceTable {
   // position부터 count 글자를 지움.
   void Erase(std::size_t position, std::size_t count);
 
-  // 문서 전체 내용
-  std::u32string Text() const;
+  // 문서 전체 내용. spare만큼 더 넣을 자리를 미리 잡아 둠(조합 중인 글자를
+  // 끼울 때 문서 전체를 다시 옮기지 않도록)
+  std::u32string Text(std::size_t spare = 0) const;
   std::size_t Length() const { return length_; }
   std::size_t PieceCount() const { return pieces_.size(); }
 

@@ -41,6 +41,7 @@ class TypeGuesser {
   bool loaded() const { return loaded_; }
   const std::vector<std::string>& labels() const { return labels_; }
   TypeGuess Guess(const std::string& text);
+  TypeGuess Guess(const std::u32string& text);  // 편집기 버퍼의 글
 
  private:
   MlpClassifier model_;

@@ -72,3 +72,21 @@ TEST(DisplayWidth, CountsWholeString) {
   EXPECT_EQ(DisplayWidth(std::string("ter.doc 터독터독")), 16);
   EXPECT_EQ(DisplayWidth(std::string("")), 0);
 }
+
+TEST(Utf8, DecodesTextFromOffsetLikeVector) {
+  // 4,000글자마다 옮기는 경계를 넘는 긴 글과 깨진 바이트도 같은지 봄
+  std::string long_text;
+  for (int i = 0; i < 3000; ++i) long_text += "가a";
+  const std::vector<std::string> texts = {
+      "", "ab", "TERDOC 1\n한글", "\xED\x95" "A", "\xFF\xC0\xAF가", long_text,
+      long_text + "\xED\x95"};
+  for (const std::string& text : texts) {
+    for (std::size_t offset : {std::size_t(0), std::size_t(1),
+                               std::size_t(9)}) {
+      const std::string rest = offset < text.size() ? text.substr(offset) : "";
+      const CodePoints expected = DecodeUtf8(rest);
+      EXPECT_TRUE(terdoc::DecodeUtf8Text(text, offset) ==
+                  std::u32string(expected.begin(), expected.end()));
+    }
+  }
+}

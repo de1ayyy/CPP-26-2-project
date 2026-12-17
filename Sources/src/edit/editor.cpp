@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <system_error>
 #include <utility>
@@ -234,7 +235,7 @@ void Editor::set_model_path(std::string path) {
   model_path_ = std::move(path);
   model_tried_ = false;
   guesser_.reset();
-  classified_text_.clear();
+  classified_ = false;
   type_label_.clear();
 }
 
@@ -257,13 +258,16 @@ TypeGuesser* Editor::Guesser() {
   return guesser_.get();
 }
 
-std::string Editor::TypeLabel() {
+std::string Editor::TypeLabel() { return TypeLabel(buffer_.Text()); }
+
+std::string Editor::TypeLabel(const std::u32string& text) {
   TypeGuesser* guesser = Guesser();
   if (!guesser) return "";
-  const std::string text = ToUtf8(buffer_.Text());
-  if (text.find_first_not_of(" \t\r\n") == std::string::npos) return "";
-  if (text != classified_text_) {
-    classified_text_ = text;
+  if (text.find_first_not_of(U" \t\r\n") == std::u32string::npos) return "";
+  const std::size_t hash = std::hash<std::u32string>()(text);
+  if (!classified_ || hash != classified_hash_) {
+    classified_ = true;
+    classified_hash_ = hash;
     type_label_ = DescribeType(guesser->Guess(text));
   }
   return type_label_;
@@ -1411,8 +1415,10 @@ Editor::View Editor::Draw(ScreenSize size) {
   const int text_rows =
       std::max(1, size.rows - 1 - static_cast<int>(pane.size()));
 
-  // 조합 중인 글자는 버퍼에 넣지 않고 커서 자리에 끼워서 보여 줌
-  std::u32string shown = buffer_.Text();
+  // 조합 중인 글자는 버퍼에 넣지 않고 커서 자리에 끼워서 보여 줌.
+  // 상태 표시줄은 끼우기 전의 버퍼 글로 만들어, 글을 다시 꺼내지 않음
+  std::u32string shown = buffer_.Text(1);
+  const std::string status = StatusBar(cols, TypeLabel(shown), shown);
   const CodePoint composing = composer_.Composing();
   if (composing != 0) shown.insert(cursor_, 1, composing);
   const std::size_t caret = cursor_ + (composing != 0 ? 1 : 0);
@@ -1479,7 +1485,7 @@ Editor::View Editor::Draw(ScreenSize size) {
     view.lines.push_back(line);
   }
   view.lines.insert(view.lines.end(), pane.begin(), pane.end());
-  view.lines.push_back(StatusBar(cols, TypeLabel()));
+  view.lines.push_back(status);
   view.cursor_row = static_cast<int>(cursor_row - top_row_) + 1;
   view.cursor_col = std::min(
       cols,
@@ -1487,8 +1493,8 @@ Editor::View Editor::Draw(ScreenSize size) {
   return view;
 }
 
-std::string Editor::StatusBar(int cols, const std::string& type) const {
-  const std::u32string text = buffer_.Text();
+std::string Editor::StatusBar(int cols, const std::string& type,
+                              const std::u32string& text) const {
   const auto line = 1 + std::count(text.begin(),
                                    text.begin() +
                                        static_cast<std::ptrdiff_t>(cursor_),

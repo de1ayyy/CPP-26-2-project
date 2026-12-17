@@ -88,9 +88,9 @@ std::vector<BufferChange> PieceTable::TakeChanges() {
   return taken;
 }
 
-std::u32string PieceTable::Text() const {
+std::u32string PieceTable::Text(std::size_t spare) const {
   std::u32string text;
-  text.reserve(length_);
+  text.reserve(length_ + spare);
   for (const Piece& piece : pieces_) {
     text.append(BufferOf(piece.source), piece.start, piece.length);
   }

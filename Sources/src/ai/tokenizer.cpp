@@ -27,44 +27,40 @@ bool IsAsciiWordChar(CodePoint ch) {
 // 호환 자모 중 자음(ㄱ~ㅎ)
 bool IsConsonantJamo(CodePoint ch) { return ch >= 0x3131 && ch <= 0x314E; }
 
-std::string ToUtf8(const std::vector<CodePoint>& chars, std::size_t begin,
-                   std::size_t count) {
+// Chars는 std::vector<CodePoint>나 std::u32string (글자 배열)
+template <typename Chars>
+std::string ToUtf8(const Chars& chars, std::size_t begin, std::size_t count) {
   std::string out;
   for (std::size_t i = begin; i < begin + count; ++i) AppendUtf8(chars[i], out);
   return out;
 }
 
 // 한글 음절이 이어진 구간 [begin, end)를 2-gram으로 나눔
-void AddHangulTokens(const std::vector<CodePoint>& chars, std::size_t begin,
+template <typename Chars>
+void AddHangulTokens(const Chars& chars, std::size_t begin,
                      std::size_t end, bool with_unigrams,
-                     std::vector<std::string>& tokens) {
+                     const std::function<void(const std::string&)>& visit) {
   const std::size_t length = end - begin;
   if (length == 1) {
-    tokens.push_back(ToUtf8(chars, begin, 1));
+    visit(ToUtf8(chars, begin, 1));
     return;
   }
-  for (std::size_t i = begin; i + 1 < end; ++i) {
-    tokens.push_back(ToUtf8(chars, i, 2));
-  }
+  for (std::size_t i = begin; i + 1 < end; ++i) visit(ToUtf8(chars, i, 2));
   if (with_unigrams) {
-    for (std::size_t i = begin; i < end; ++i) {
-      tokens.push_back(ToUtf8(chars, i, 1));
-    }
+    for (std::size_t i = begin; i < end; ++i) visit(ToUtf8(chars, i, 1));
   }
 }
 
-}  // namespace
-
-std::vector<std::string> Tokenize(const std::string& text,
-                                  bool with_unigrams) {
-  const std::vector<CodePoint> chars = DecodeUtf8(text);
-  std::vector<std::string> tokens;
+// 글자 배열에서 토큰을 차례로 visit에 넘김 (Tokenize, ForEachToken이 같이 씀)
+template <typename Chars>
+void VisitTokens(const Chars& chars, bool with_unigrams,
+                 const std::function<void(const std::string&)>& visit) {
   std::size_t i = 0;
   while (i < chars.size()) {
     std::size_t end = i;
     if (IsSyllable(chars[i])) {
       while (end < chars.size() && IsSyllable(chars[end])) ++end;
-      AddHangulTokens(chars, i, end, with_unigrams, tokens);
+      AddHangulTokens(chars, i, end, with_unigrams, visit);
     } else if (IsAsciiWordChar(chars[i])) {
       std::string word;
       while (end < chars.size() && IsAsciiWordChar(chars[end])) {
@@ -72,13 +68,33 @@ std::vector<std::string> Tokenize(const std::string& text,
         if (ch >= 'A' && ch <= 'Z') ch = ch - 'A' + 'a';  // 대소문자 구분 없음
         word += static_cast<char>(ch);
       }
-      tokens.push_back(word);
+      visit(word);
     } else {
       end = i + 1;  // 공백, 문장 부호, 그 밖의 글자는 경계로만 씀
     }
     i = end;
   }
+}
+
+}  // namespace
+
+std::vector<std::string> Tokenize(const std::string& text,
+                                  bool with_unigrams) {
+  std::vector<std::string> tokens;
+  ForEachToken(text, with_unigrams, [&tokens](const std::string& token) {
+    tokens.push_back(token);
+  });
   return tokens;
+}
+
+void ForEachToken(const std::string& text, bool with_unigrams,
+                  const std::function<void(const std::string&)>& visit) {
+  VisitTokens(DecodeUtf8(text), with_unigrams, visit);
+}
+
+void ForEachToken(const std::u32string& text, bool with_unigrams,
+                  const std::function<void(const std::string&)>& visit) {
+  VisitTokens(text, with_unigrams, visit);
 }
 
 std::vector<std::string> TokenizeWords(const std::string& text) {

@@ -37,10 +37,15 @@ class HashingVectorizer {
   explicit HashingVectorizer(int buckets = 2048) : buckets_(buckets) {}
   int buckets() const { return buckets_; }
   Vector Transform(const std::string& text) const;
+  // 글자 배열인 글 (편집기 버퍼). 결과는 UTF-8로 바꿔 넣은 것과 같음
+  Vector Transform(const std::u32string& text) const;
   // 토큰이 들어가는 칸 번호 (FNV-1a 해시)
   int Bucket(const std::string& token) const;
 
  private:
+  // 토큰 수를 센 특징을 길이 1로 맞춤
+  static void Normalize(Vector& features);
+
   int buckets_;
 };
 
@@ -72,6 +77,8 @@ class MlpClassifier : public TextClassifier {
   std::string Name() const override { return "DNN(MLP)"; }
   void Train(const std::vector<Example>& examples, int classes) override;
   Vector Probabilities(const std::string& text) override;
+  // 글자 배열인 글 (편집기의 상태 표시줄 유형). 위와 결과가 같음
+  Vector Probabilities(const std::u32string& text);
 
   const MlpOptions& options() const { return options_; }
   // 에폭마다 학습 데이터의 평균 손실

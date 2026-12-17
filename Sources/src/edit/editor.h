@@ -80,6 +80,8 @@ class Editor {
   void set_model_path(std::string path);
   // 지금 문서의 유형 글 (예: "유형 디스크 83%"). 모델이 없거나 문서가 비면 ""
   std::string TypeLabel();
+  // text(지금 버퍼의 글)로 구함. 화면을 그릴 때 글을 다시 꺼내지 않도록 씀
+  std::string TypeLabel(const std::u32string& text);
 
   // Ctrl+O로 연 버전 창이 열려 있으면 true. 목록은 새 버전부터
   bool versions_open() const { return versions_open_; }
@@ -171,8 +173,9 @@ class Editor {
   void ClearSelection();
   void Copy(bool cut);
   void Paste();
-  // type: 오른쪽에 함께 보여 줄 장애 유형 글
-  std::string StatusBar(int cols, const std::string& type) const;
+  // type: 오른쪽에 함께 보여 줄 장애 유형 글, text: 지금 버퍼의 글
+  std::string StatusBar(int cols, const std::string& type,
+                        const std::u32string& text) const;
 
   std::string path_;
   PieceTable buffer_;
@@ -211,7 +214,10 @@ class Editor {
   std::string model_path_;
   bool model_tried_ = false;  // 모델 파일은 처음 한 번만 읽음
   std::unique_ptr<TypeGuesser> guesser_;  // 모델을 읽었을 때만 있음
-  std::string classified_text_;  // 마지막으로 분류한 문서 (같으면 다시 안 함)
+  // 마지막으로 분류한 문서의 해시. 같으면 다시 분류하지 않음. 문서를 통째로
+  // 들고 있지 않아 큰 문서에서 메모리를 덜 씀
+  std::size_t classified_hash_ = 0;
+  bool classified_ = false;
   std::string type_label_;
   std::string report_time_;  // 비면 지금 시각
   std::string report_host_;  // 비면 이 컴퓨터 이름

@@ -98,3 +98,11 @@ TEST(PieceTable, RecordsChangesOnlyWhenAsked) {
   EXPECT_EQ(changes[1].count, std::size_t{6});
   EXPECT_TRUE(table.TakeChanges().empty());  // 꺼내면 비워짐
 }
+
+TEST(PieceTable, TextWithSpareKeepsSameText) {
+  PieceTable table(U"장애 보고서");
+  table.Insert(3, U"새 ");
+  const std::u32string text = table.Text(1);
+  EXPECT_TRUE(text == U"장애 새 보고서");
+  EXPECT_TRUE(text.capacity() >= text.size() + 1);
+}

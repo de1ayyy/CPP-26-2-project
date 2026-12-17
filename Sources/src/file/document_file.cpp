@@ -35,8 +35,7 @@ LoadResult LoadDocument(const std::string& path, std::u32string& text) {
   if (bytes.compare(0, header.size(), header) != 0) {
     return LoadResult::kNotDocument;
   }
-  const std::vector<CodePoint> body = DecodeUtf8(bytes.substr(header.size()));
-  text.assign(body.begin(), body.end());
+  text = DecodeUtf8Text(bytes, header.size());
   return LoadResult::kOk;
 }
 

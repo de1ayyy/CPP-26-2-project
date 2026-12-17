@@ -6,6 +6,7 @@
 #ifndef TERDOC_AI_TOKENIZER_H_
 #define TERDOC_AI_TOKENIZER_H_
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,14 @@ namespace terdoc {
 // with_unigrams가 true면 한글 음절 하나짜리 토큰도 함께 넣음 (분류 특징용).
 std::vector<std::string> Tokenize(const std::string& text,
                                   bool with_unigrams = false);
+
+// Tokenize와 같은 토큰을 같은 순서로 하나씩 visit에 넘김. 토큰 배열을 만들지
+// 않으므로 큰 문서(1MB면 토큰 약 100만 개)를 분류할 때 메모리를 덜 씀
+void ForEachToken(const std::string& text, bool with_unigrams,
+                  const std::function<void(const std::string&)>& visit);
+// 편집기 버퍼처럼 이미 글자 배열인 글. UTF-8로 바꿨다 되돌리지 않음
+void ForEachToken(const std::u32string& text, bool with_unigrams,
+                  const std::function<void(const std::string&)>& visit);
 
 // 수업(14-1) 방식: 문장 부호를 지우고 소문자로 바꾼 뒤 공백으로 나눔.
 //   "디스크가 가득 참." → 디스크가, 가득, 참

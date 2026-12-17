@@ -6,6 +6,7 @@
 
 #include "ai/tokenizer.h"
 #include "test_runner.h"
+#include "text/utf8.h"
 
 using terdoc::Choseong;
 using terdoc::IsChoseongQuery;
@@ -75,4 +76,25 @@ TEST(Tokenizer, DetectsChoseongQuery) {
   EXPECT_FALSE(IsChoseongQuery("ㄷ"));       // 하나로는 너무 많이 걸림
   EXPECT_FALSE(IsChoseongQuery("디스크"));
   EXPECT_FALSE(IsChoseongQuery("ㄷㅅㅋ 장애"));
+}
+
+TEST(Tokenizer, ForEachTokenGivesSameTokensInOrder) {
+  for (const std::string text :
+       {"디스크가 가득 참", "Disk /var 98%가 됨", "가", "", "로그 abc_1 줄"}) {
+    for (bool unigrams : {false, true}) {
+      Strings visited;
+      terdoc::ForEachToken(text, unigrams, [&](const std::string& token) {
+        visited.push_back(token);
+      });
+      EXPECT_EQ(visited, Tokenize(text, unigrams));
+      // 글자 배열로 넣어도 같은 토큰
+      const std::vector<terdoc::CodePoint> chars = terdoc::DecodeUtf8(text);
+      Strings from_chars;
+      terdoc::ForEachToken(std::u32string(chars.begin(), chars.end()), unigrams,
+                           [&](const std::string& token) {
+                             from_chars.push_back(token);
+                           });
+      EXPECT_EQ(from_chars, visited);
+    }
+  }
 }

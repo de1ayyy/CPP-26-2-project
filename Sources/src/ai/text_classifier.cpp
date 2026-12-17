@@ -81,16 +81,29 @@ int HashingVectorizer::Bucket(const std::string& token) const {
 
 Vector HashingVectorizer::Transform(const std::string& text) const {
   Vector features(buckets_, 0.0);
-  for (const std::string& token : Tokenize(text, true)) {
+  ForEachToken(text, true, [&](const std::string& token) {
     features[Bucket(token)] += 1.0;
-  }
+  });
+  Normalize(features);
+  return features;
+}
+
+Vector HashingVectorizer::Transform(const std::u32string& text) const {
+  Vector features(buckets_, 0.0);
+  ForEachToken(text, true, [&](const std::string& token) {
+    features[Bucket(token)] += 1.0;
+  });
+  Normalize(features);
+  return features;
+}
+
+void HashingVectorizer::Normalize(Vector& features) {
   const double norm = std::sqrt(
       std::inner_product(features.begin(), features.end(), features.begin(),
                          0.0));
   if (norm > 0.0) {
     for (double& x : features) x /= norm;
   }
-  return features;
 }
 
 int TextClassifier::Predict(const std::string& text) {
@@ -137,6 +150,11 @@ void MlpClassifier::Train(const std::vector<Example>& examples, int classes) {
 }
 
 Vector MlpClassifier::Probabilities(const std::string& text) {
+  if (net_.size() == 0) return {};
+  return net_.Predict(vectorizer_.Transform(text));
+}
+
+Vector MlpClassifier::Probabilities(const std::u32string& text) {
   if (net_.size() == 0) return {};
   return net_.Predict(vectorizer_.Transform(text));
 }

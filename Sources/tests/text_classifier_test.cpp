@@ -73,6 +73,9 @@ TEST(TextClassifier, HashingFeaturesAreNormalizedAndStable) {
   EXPECT_TRUE(a == vectorizer.Transform("디스크 용량 부족"));  // 늘 같음
   EXPECT_NEAR(Sum(vectorizer.Transform("")), 0.0, 1e-12);
   EXPECT_TRUE(vectorizer.Bucket("디스") >= 0 && vectorizer.Bucket("디스") < 64);
+  // 편집기 버퍼처럼 글자 배열로 넣어도 같은 특징
+  EXPECT_TRUE(a == vectorizer.Transform(std::u32string(U"디스크 용량 부족")));
+  EXPECT_NEAR(Sum(vectorizer.Transform(std::u32string())), 0.0, 1e-12);
 }
 
 TEST(TextClassifier, NaiveBayesLearnsToyData) {

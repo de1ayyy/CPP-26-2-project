@@ -91,9 +91,43 @@ CodePoint Utf8Decoder::Finish() const {
   return value_;
 }
 
+namespace {
+
+// 글자 수 어림: 이어지는 바이트(10xxxxxx)가 아닌 바이트 수.
+// 올바른 UTF-8이면 글자 수와 같음 (한글은 3바이트가 1글자라 바이트 수의 1/3)
+std::size_t CountLeadBytes(const std::string& text, std::size_t offset) {
+  std::size_t count = 0;
+  for (std::size_t i = offset; i < text.size(); ++i) {
+    if ((static_cast<unsigned char>(text[i]) & 0xC0) != 0x80) ++count;
+  }
+  return count;
+}
+
+}  // namespace
+
+std::u32string DecodeUtf8Text(const std::string& text, std::size_t offset) {
+  std::u32string out;
+  if (offset >= text.size()) return out;
+  out.reserve(CountLeadBytes(text, offset));
+  // 조금씩 모아 옮겨서 Utf8Decoder를 그대로 씀
+  std::vector<CodePoint> chunk;
+  chunk.reserve(4096);
+  Utf8Decoder decoder;
+  for (std::size_t i = offset; i < text.size(); ++i) {
+    decoder.Feed(static_cast<unsigned char>(text[i]), chunk);
+    if (chunk.size() >= 4000) {
+      out.append(chunk.begin(), chunk.end());
+      chunk.clear();
+    }
+  }
+  if (decoder.HasPending()) chunk.push_back(kReplacementChar);
+  out.append(chunk.begin(), chunk.end());
+  return out;
+}
+
 std::vector<CodePoint> DecodeUtf8(const std::string& text) {
   std::vector<CodePoint> code_points;
-  code_points.reserve(text.size());
+  code_points.reserve(CountLeadBytes(text, 0));
   Utf8Decoder decoder;
   for (char c : text) decoder.Feed(static_cast<unsigned char>(c), code_points);
   if (decoder.HasPending()) code_points.push_back(kReplacementChar);
