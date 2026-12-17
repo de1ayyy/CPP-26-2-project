@@ -37,6 +37,7 @@ Windows에서는 `xcopy /E /I data\reports %TEMP%\reports`로 복사하고, 아�
 | 7. 변조 검사 | **Ctrl+Q**로 끝낸 뒤 `./build/terdoc --verify /tmp/reports/새보고서.tdoc` | 버전 목록의 해시 체인과 문서 안의 기록 해시를 다시 구합니다 | 기록 한 줄을 다른 편집기로 고친 뒤 다시 실행하면 바뀐 줄을 알려 줍니다 |
 | 8. 강제 종료 후 복구 | 다시 열어 글을 몇 자 치고, 저장하지 않은 채 다른 터미널에서 `pkill terdoc` | 키 입력 기록(`.journal`)이 디스크에 남아 있습니다 | 다시 열면 "강제 종료 전 입력 n개를 복구함"과 쓰던 글 |
 | 9. 근거 검증 | `./build/terdoc /tmp/reports/r01_disk_log_full.tdoc`에서 **Ctrl+S**, **Ctrl+Q**. 그 뒤 `echo "서버를 재부팅함." >> /tmp/reports/r01_disk_log_full.tdoc` | 저장한 뒤 고친 보고서는 근거로 쓰지 않습니다 | 새보고서에서 다시 **Ctrl+N**을 누르면 r01의 문장이 빠지고 "근거 1개는 뺐음"이 나옵니다 |
+| 10. 내보내기 | 새보고서에서 글을 골라 **Ctrl+E**(굵게), 제목 줄에서 **Ctrl+D**(가운데), **Ctrl+P**(쪽 나누기)를 누르고 **Ctrl+S**, **Ctrl+Q**. 그 뒤 `./build/terdoc --export /tmp/reports/새보고서.tdoc /tmp/reports/새보고서.html` | 본문의 `**`, `->` 같은 표시를 굵게, 정렬, 쪽으로 바꾼 HTML 파일 하나를 만듭니다 | 브라우저로 열면 서식이 보이고, 인쇄하면 쪽 나눔 자리에서 쪽이 나뉩니다. 맨 아래에 본문 SHA-256과 "n번 버전(…)과 같음, 해시 체인 맞음" |
 
 편집기 밖에서 쓰는 명령입니다.
 
@@ -50,6 +51,7 @@ Windows에서는 `xcopy /E /I data\reports %TEMP%\reports`로 복사하고, 아�
 | 로그 묶음 평가 | `./build/terdoc --log-eval data/loghub/*.csv` | Loghub 공개 표본 8개에서 단순 묶기와 Drain의 묶음 정확도, 요약 시간 |
 | 조치 초안 | `./build/terdoc --draft /tmp/reports /tmp/reports/새보고서.tdoc` | 편집기의 Ctrl+N과 같은 결과 |
 | 조치 초안 평가 | `./build/terdoc --draft-eval data/reports data/queries.tsv` | 점수 순과 MMR의 Hit@3, 고른 문장끼리 비슷한 정도, 일부러 고친 근거를 빼는지 |
+| TXT 내보내기 | `./build/terdoc --export data/reports/r01_disk_log_full.tdoc /tmp/r01.txt` | 서식 표시와 쪽 나눔 줄을 뺀 글. 원본과 줄 수가 같습니다. `.html`로 끝나는 이름을 주면 HTML로 내보냅니다 |
 | 화면 전송량 | `./build/terdoc --redraw-eval data/reports` | 한글 입력, 줄 나누기, 화면 넘기기 같은 상황 7가지에서 키 하나에 보내는 바이트(전체 다시 그리기, 1차, 2차)와 가상 터미널 검사 |
 
 알아 둘 점:
@@ -134,7 +136,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 | `Sources/src/terminal` | macOS·Linux(termios)와 Windows 콘솔 입출력, 키 해석, 바뀐 칸만 보내는 화면, 검사용 가상 터미널 |
 | `Sources/src/text` | UTF-8 변환과 글자 폭(한글 2칸) |
 | `Sources/src/input` | 한글 두벌식 조합기 |
-| `Sources/src/edit` | 편집기, piece table 버퍼, 되돌리기 명령, 찾기·바꾸기, 서식, 보고서 양식, 입력 기록 재생, 화면 전송량 측정 |
+| `Sources/src/edit` | 편집기, piece table 버퍼, 되돌리기 명령, 찾기·바꾸기, 서식, TXT·HTML 내보내기, 보고서 양식, 입력 기록 재생, 화면 전송량 측정 |
 | `Sources/src/file` | 문서 저장, 입력 기록, SHA-256, 버전 저장소와 해시 체인, 명령·로그 기록 |
 | `Sources/src/ai` | 토큰 나누기, 검색 색인(TF, TF-IDF, BM25), DNN과 나이브 베이즈, 평가 지표, Drain 로그 파서, 로그 요약, 조치 초안, AI 명령 |
 | `Sources/tests` | 자체 테스트 러너와 테스트 (`*_test.cpp`) |
@@ -159,12 +161,13 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 | 비슷한 장애 찾기 | 보고서를 문단으로 나눠 음절 2-gram으로 역색인을 만들고 BM25로 점수를 매깁니다. 초성 질의도 찾습니다 | `ai/tokenizer.cpp`, `ai/search_index.cpp` |
 | 유형 분류 | 해싱 특징(2048) → 32 → ReLU → 6 → Softmax DNN을 역전파로 학습합니다. 가장 높은 확률이 0.5 미만이면 후보 2개를 보여 줍니다 | `ai/neural_net.cpp`, `ai/text_classifier.cpp`, `ai/type_guesser.cpp` |
 | 로그 요약 | 숫자가 든 토큰을 `<*>`로 가리고 Drain 방식의 고정 깊이 트리로 줄을 묶은 뒤, 구간 앞뒤를 비교해 새로 나옴·급증·오류를 고릅니다 | `ai/log_parser.cpp`, `ai/log_summary.cpp` |
+| 내보내기 | 서식 표시의 짝을 찾는 편집기와 같은 함수(`StyleMap`)로 표시 글자를 빼거나 `<b>`, `<u>`, 정렬, 쪽(`<section>`, 인쇄 때 `break-before: page`)으로 바꿉니다. HTML에는 본문 SHA-256과 같은 본문의 버전을 적어 `--verify` 목록과 맞춰 볼 수 있습니다 | `edit/text_export.cpp`, `edit/text_format.cpp` |
 | 조치 초안 | 증상, 로그 요약, 유형으로 질의를 만들고 BM25로 보고서 5개를 고른 뒤, 조치 칸 문장 중 MMR(λ=0.7)로 겹치지 않는 3개를 고릅니다. 문장을 새로 만들지 않으며, 근거 보고서의 마지막 버전 해시가 지금 파일과 다르면 뺍니다 | `ai/action_draft.cpp`, `ai/report_assistant.cpp` |
 
 ## 테스트
 
 ```sh
-make test                                 # 전체 테스트 (242개)
+make test                                 # 전체 테스트 (250개)
 ./build/terdoc_tests SearchIndex          # 이름에 SearchIndex가 들어간 테스트만
 ./build/terdoc_tests --verbose Tokenizer  # 통과한 확인도 식, 기대값, 실제값을 모두 출력
 make asan                                 # AddressSanitizer로 메모리 오류 검사
@@ -197,6 +200,7 @@ make asan                                 # AddressSanitizer로 메모리 오류
 | CommandRecord | 8 | 명령·로그 구간 입력 해석, 200줄 제한, 기록 해시, 바뀐 기록 찾기 |
 | TextSearch | 6 | 찾기 다음·이전·개수 |
 | TextFormat | 9 | 굵게·밑줄 표시, 문단 정렬, 쪽 나눔 줄, 표시를 뺀 글자 수 |
+| TextExport | 8 | 확장자로 형식 고르기, TXT의 글자 수·줄 수(무작위 문서 300개), HTML 태그 짝과 특수 문자, 쪽 나누기, 제목, 버전 표시, 원본 덮어쓰기 막기 |
 | ReportTemplate | 5 | 보고서 양식, 시각 형식, 장비 이름, 유형 칸 |
 | Tokenizer | 8 | 음절 2-gram, 영문 소문자, 초성 |
 | SearchIndex | 11 | 문단 나누기, 역색인, TF·TF-IDF(수업 예제 값), BM25, 초성 검색 |
