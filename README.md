@@ -45,7 +45,7 @@ Windows에서는 `./bin/terdoc`을 `bin\terdoc.exe`로 바꿉니다. 아래 명�
 cp -r data/reports /tmp/reports
 ```
 
-Windows에서는 `xcopy /E /I data\reports %TEMP%\reports`로 복사하고, 아래의 `/tmp/reports`를 `%TEMP%\reports`로 바꿉니다.
+Windows에서는 명령 프롬프트(cmd)에서 `xcopy /E /I data\reports %TEMP%\reports`로 복사하고, 아래의 `/tmp/reports`를 `%TEMP%\reports`로 바꿉니다.
 
 | 순서 | 실행 | 하는 일 | 볼 것 |
 | --- | --- | --- | --- |
@@ -154,7 +154,7 @@ Windows에서 `build_windows.bat`으로 빌드하면 결과는 `build\terdoc.exe
 
 | 경로 | 내용 |
 | --- | --- |
-| `Reports` | 제안서와 진척 보고서 (PDF) |
+| `Reports` | 제안서, 진척 보고서 1·2, 최종 보고서 (PDF)와 시연 영상 |
 | `Sources/Makefile` | `make`, `make test`, `make asan`, `make odr` |
 | `Sources/src/main.cpp` | 프로그램 시작점과 명령줄 옵션 |
 | `Sources/src/terminal` | macOS·Linux(termios)와 Windows 콘솔 입출력, 키 해석, 바뀐 칸만 보내는 화면, 검사용 가상 터미널 |
