@@ -16,9 +16,9 @@ Linux, Windows에서 네트워크와 GPU 없이 동작합니다.
 ## 시연 영상
 
 Windows PC의 명령 프롬프트에서 미리 빌드한 `bin\terdoc.exe`로 장애 보고서 하나를 쓰는 1분 17초 영상입니다.
-그림을 누르면 영상이 열립니다.
+영상 파일은 [Reports/demo](Reports/demo/terdoc_demo_windows.mp4)에도 있습니다.
 
-[![터독터독 시연 영상](Reports/demo/terdoc_demo_thumb.jpg)](Reports/demo/terdoc_demo_windows.mp4)
+https://github.com/user-attachments/assets/a8ffda91-b8ca-4eca-a397-8521933ac246
 
 | 시각 | 한 일 | 볼 것 |
 | --- | --- | --- |
